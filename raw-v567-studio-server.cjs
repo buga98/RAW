@@ -36,7 +36,8 @@ function invokePowerShell(script,action,x,y,exec=execFile){
 }
 function makeServer({token,script=path.join(__dirname,"scripts","raw-v567-windows-window.ps1"),invoke=invokePowerShell}){
   if(!validToken(token))throw new Error("RAW_V567_TOKEN must be 32-256 characters of A-Z a-z 0-9 _ -");
-  let busy=false;
+  let frameBusy=false;
+  let pointerChain=Promise.resolve();
   const send=(res,status,data)=>{
     res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});
     res.end(JSON.stringify(data));
@@ -50,7 +51,7 @@ function makeServer({token,script=path.join(__dirname,"scripts","raw-v567-window
     const frame=req.method==="GET"&&req.url==="/frame";
     const pointer=req.method==="POST"&&req.url==="/pointer";
     if(!frame&&!pointer)return send(res,404,{ok:false,code:"NOT_FOUND"});
-    if(busy)return send(res,429,{ok:false,code:"BUSY"});
+    if(frame&&frameBusy)return send(res,429,{ok:false,code:"BUSY"});
     let input=null;
     if(pointer){
       const chunks=[];let size=0;
@@ -64,13 +65,21 @@ function makeServer({token,script=path.join(__dirname,"scripts","raw-v567-window
       }catch{return send(res,400,{ok:false,code:"INVALID_JSON"});}
       if(!input)return send(res,400,{ok:false,code:"INVALID_POINTER"});
     }
-    busy=true;
+    if(frame)frameBusy=true;
     try{
-      const data=await invoke(script,frame?"frame":input.action,input?.x,input?.y);
+      let data;
+      if(frame){
+        data=await invoke(script,"frame");
+      }else{
+        // Order down/move/up even while frame captures are in progress.
+        const operation=pointerChain.then(()=>invoke(script,input.action,input.x,input.y));
+        pointerChain=operation.catch(()=>{});
+        data=await operation;
+      }
       send(res,200,{ok:true,...data});
     }catch(error){
       send(res,503,{ok:false,code:"WINDOW_UNAVAILABLE",detail:String(error.message||error).slice(0,240)});
-    }finally{busy=false;}
+    }finally{if(frame)frameBusy=false;}
   });
 }
 if(require.main===module){
