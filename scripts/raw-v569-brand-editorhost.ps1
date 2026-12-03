@@ -50,15 +50,15 @@ for($attempt=0;$attempt -lt 100;$attempt++){
     $screen=[System.Windows.Forms.Screen]::FromHandle($hwnd).WorkingArea
     # Original Bettermaker editor draws approximately 1250x760 at 100% scale.
     # Initial host window should fit editor including native border/title bar.
-    $width=[Math]::Min(1272,[Math]::Max(640,$screen.Width-20))
-    $height=[Math]::Min(805,[Math]::Max(480,$screen.Height-20))
+    $width=[Math]::Min(1310,[Math]::Max(640,$screen.Width-20))
+    $height=[Math]::Min(825,[Math]::Max(480,$screen.Height-20))
     $left=$screen.Left+[Math]::Floor(($screen.Width-$width)/2)
     $top=$screen.Top+[Math]::Floor(($screen.Height-$height)/2)
     [void][RawV569Window]::SetWindowPos($hwnd,[IntPtr]::Zero,$left,$top,$width,$height,0x0024)
     # This pilot monitors the actual host rectangle to prevent clipping when the
     # user resizes. A production VST3 host should enforce WM_GETMINMAXINFO in C++.
-    $minimumWidth=[Math]::Min(1272,[Math]::Max(640,$screen.Width-20))
-    $minimumHeight=[Math]::Min(805,[Math]::Max(480,$screen.Height-20))
+    $minimumWidth=[Math]::Min(1260,[Math]::Max(640,$screen.Width-20))
+    $minimumHeight=[Math]::Min(785,[Math]::Max(480,$screen.Height-20))
     while($true){
       Start-Sleep -Milliseconds 350
       $current=Get-Process -Id $TargetProcessId -ErrorAction SilentlyContinue
