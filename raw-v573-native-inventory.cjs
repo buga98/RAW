@@ -56,7 +56,7 @@ function findOriginalVst3(id,{root=DEFAULT_ROOT,fsImpl=fs,maxVisited=2000}={}){
      if(++visited>maxVisited)break;
      if(!e.isDirectory()&&!e.isFile())continue;
      const full=path.join(dir,e.name);
-     if(/\\.vst3$/i.test(e.name)){
+     if(/\.vst3$/i.test(e.name)){
        if((classify(e.name)||classify(dir))===id)return full;
        continue;
      }
