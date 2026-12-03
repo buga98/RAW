@@ -76,6 +76,28 @@ ipcMain.handle("open-plugin-session",async event=>{
     child.once("spawn",()=>{child.unref();resolve({ok:true,status:"process-started-not-DAW-confirmed"});});
   });
 });
+// V5.73 Studio Session laboratory. Isolated demo credit, reservation and rack state.
+// No Firebase writes, no Stripe, no physical hardware or audio dispatch.
+let rawV573Session=null;
+ipcMain.handle("raw-v573-studio-session",(event,command,arg)=>{
+  const sender=event?.sender;
+  const owner=sender?BrowserWindow.fromWebContents(sender):null;
+  if(!TEST_MODE||process.env.RAW_DESKTOP_BETA==="1"||!owner||
+     owner.isDestroyed()||!isLocalAppUrl(sender.getURL()))
+    return {ok:false,code:"LOCAL_TEST_ONLY"};
+  if(typeof command!=="string"||!new Set([
+    "status","configure","fund","reserve","start","pause","end","reset"
+  ]).has(command))return {ok:false,code:"INVALID_COMMAND"};
+  try{
+    if(!rawV573Session){
+      rawV573Session=require("./raw-v573-studio-session.cjs").createStudioSession();
+    }
+    const result=rawV573Session.command(command,arg);
+    return {ok:true,result};
+  }catch(error){
+    return {ok:false,code:String(error?.message||"STUDIO_SESSION_ERROR").slice(0,100)};
+  }
+});
 // Strictly offline, finite diagnostic menu. This never opens a studio adapter.
 const RAW_V5_DIAGNOSTIC_SCENARIOS = new Set([
   "clean", "latency", "swap", "gain", "clip", "hash-mismatch", "abort", "invalid-block"
