@@ -18,6 +18,25 @@ public static class RawV568Win32 {
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT pt);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  public delegate bool EnumWindowHandler(IntPtr hwnd,IntPtr ignored);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr hwnd,EnumWindowHandler callback,IntPtr ignored);
+  public static IntPtr FindPluginView(IntPtr parent,int parentWidth,int parentHeight) {
+    IntPtr result=IntPtr.Zero;
+    long largest=0;
+    RECT outer;
+    if(!GetWindowRect(parent,out outer))return IntPtr.Zero;
+    EnumChildWindows(parent,(hwnd,unused)=>{
+      RECT r;
+      if(!IsWindowVisible(hwnd)||!GetWindowRect(hwnd,out r))return true;
+      int w=r.Right-r.Left,h=r.Bottom-r.Top;
+      if(w<420||h<260||w>parentWidth||h>parentHeight)return true;
+      if(r.Left<outer.Left||r.Top<outer.Top||r.Right>outer.Right||r.Bottom>outer.Bottom)return true;
+      long area=(long)w*h;
+      if(area>largest){largest=area;result=hwnd;}
+      return true;
+    },IntPtr.Zero);
+    return result;
+  }
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
@@ -43,6 +62,21 @@ function Invoke-RawEditorCommand($cmd) {
     throw 'EDITOR_CLIENT_RECT_FAILED'
   }
   $width=$client.Right-$client.Left; $height=$client.Bottom-$client.Top
+  $captureScope='editor-client'
+  if($env:RAW_V572_PLUGIN_CHILD_CROP -eq '1'){
+    $child=[RawV568Win32]::FindPluginView($hwnd,$width,$height)
+    if($child -ne [IntPtr]::Zero){
+      $childClient=[RawV568Win32+RECT]::new()
+      $childOrigin=[RawV568Win32+POINT]::new()
+      if([RawV568Win32]::GetClientRect($child,[ref]$childClient) -and
+         [RawV568Win32]::ClientToScreen($child,[ref]$childOrigin)){
+        $cw=$childClient.Right-$childClient.Left;$ch=$childClient.Bottom-$childClient.Top
+        if($cw -ge 420 -and $ch -ge 260 -and $cw -le $width -and $ch -le $height){
+          $width=$cw;$height=$ch;$origin=$childOrigin;$captureScope='plugin-view';$hwnd=$child
+        }
+      }
+    }
+  }
   if($width -lt 200 -or $height -lt 150 -or $width -gt 3000 -or $height -gt 2200){
     throw 'INVALID_EDITOR_CLIENT_SIZE'
   }
@@ -77,7 +111,7 @@ function Invoke-RawEditorCommand($cmd) {
             [System.Drawing.Imaging.Encoder]::Quality,[long]72)
           $bmp.Save($stream,$codec,$parameters)
         }finally{$parameters.Dispose()}
-        return @{ok=$true;width=$width;height=$height;image=[Convert]::ToBase64String($stream.ToArray());captureMode=$(if($env:RAW_V572_WINDOW_CAPTURE -eq '1'){'window'}else{'client-screen'})}
+        return @{ok=$true;width=$width;height=$height;image=[Convert]::ToBase64String($stream.ToArray());captureMode=$(if($env:RAW_V572_WINDOW_CAPTURE -eq '1'){'window'}else{'client-screen'});captureScope=$captureScope}
       }finally{$stream.Dispose()}
     }finally{$bmp.Dispose()}
   }
