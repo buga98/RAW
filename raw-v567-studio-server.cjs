@@ -89,9 +89,19 @@ if(require.main===module){
     process.exitCode=1;
   }else{
     try{
-      const server=makeServer({token:process.env.RAW_V567_TOKEN});
+      // V568: one persistent PowerShell process for both original GUI frames and pointer events.
+      // Set RAW_V568_PERSISTENT_WORKER=1 to opt in; V567 remains available as fallback.
+      const native=process.env.RAW_V568_PERSISTENT_WORKER==="1"
+        ?require("./raw-v568-native-worker.cjs").createNativeWorker({root:__dirname})
+        :null;
+      const server=makeServer({token:process.env.RAW_V567_TOKEN,
+        ...(native?{invoke:native.invoke}:{})});
+      if(native){
+        console.log("RAW V568 persistent native window worker enabled");
+        server.on("close",()=>native.close());
+      }
       server.listen(PORT,"127.0.0.1",()=>{
-        console.log("RAW V567 private studio pilot at 127.0.0.1:"+PORT);
+        console.log("RAW V567/V568 private studio pilot at 127.0.0.1:"+PORT);
         console.log("Mac needs SSH -L 7099:127.0.0.1:7099; never port-forward this publicly.");
       });
       const stop=()=>server.close();
