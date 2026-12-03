@@ -73,15 +73,15 @@ function install({electron,root,env=process.env}){
       return {ok:false,code:"UNTRUSTED_VIEWER"};
     return request(input,{env});
   });
-  const previous=Menu.getApplicationMenu();
-  const template=previous? previous.items.map(item=>({label:item.label,submenu:item.submenu?.items.map(it=>({
-    label:it.label,role:it.role||undefined,accelerator:it.accelerator||undefined,enabled:it.enabled,
-    click:it.click||undefined,type:it.type
-  }))})): [];
-  template.unshift({label:"RAW Remote Studio",submenu:[
-    {label:"Open Original Bettermaker Remote Viewer (LOCAL TEST)",click:show},
-    {type:"separator"},{label:"Close Remote Viewer",click:()=>viewer?.close()}
-  ]});
+  // Keep platform-standard menu roles; do not copy Electron internal menu items.
+  const template=[
+    ...(process.platform==="darwin"?[{role:"appMenu"}]:[]),
+    {label:"RAW Remote Studio",submenu:[
+      {label:"Open Original Bettermaker Remote Viewer (LOCAL TEST)",click:show},
+      {type:"separator"},{label:"Close Remote Viewer",click:()=>viewer?.close()}
+    ]},
+    {role:"editMenu"},{role:"viewMenu"},{role:"windowMenu"}
+  ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
   return true;
 }
