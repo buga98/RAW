@@ -48,6 +48,12 @@ function makeServer({token,script=path.join(__dirname,"scripts","raw-v567-window
     if(!authorized(req.headers.authorization,token))return send(res,401,{ok:false,code:"UNAUTHORIZED"});
     if(req.method==="GET"&&req.url==="/status")
       return send(res,200,{ok:true,service:"RAW_V567_NATIVE_EDITOR_PILOT",mode:"LOCAL_TEST_NOT_PRODUCTION"});
+    if(req.method==="GET"&&req.url==="/inventory"){
+      try{
+        const data=require("./raw-v573-native-inventory.cjs").scan();
+        return send(res,200,{ok:true,...data});
+      }catch{return send(res,503,{ok:false,code:"PLUGIN_INVENTORY_UNAVAILABLE"});}
+    }
     const frame=req.method==="GET"&&req.url==="/frame";
     const pointer=req.method==="POST"&&req.url==="/pointer";
     if(!frame&&!pointer)return send(res,404,{ok:false,code:"NOT_FOUND"});
