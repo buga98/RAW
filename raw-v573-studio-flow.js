@@ -14,6 +14,11 @@
    <p>Choose processors, prepare a chain, reserve a studio slot and test metered credits.</p></div>
    <span class="raw-v573-sandbox">LOCAL TEST · NO REAL CHARGES</span>
  </div>
+ <div class="raw-v573-quicknav">
+   <button id="rawV573Upload" type="button">01 Upload source WAV</button>
+   <button id="rawV573Hardware" type="button">02 Open original VST3 control</button>
+   <span>03 Reserve · 04 Start · 05 Monitor tokens</span>
+ </div>
  <div class="raw-v573-steps" aria-label="Studio session stages">
    <span data-stage="setup">01 · BUILD CHAIN</span>
    <span data-stage="reserved">02 · RESERVE</span>
@@ -62,6 +67,17 @@
    const t=Math.max(0,Math.floor(s||0));
    return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
  };
+ $("rawV573Upload").addEventListener("click",()=>{
+   if(typeof window.goTo==="function")window.goTo("upload");
+   else document.querySelector('[data-screen="upload"]')?.click();
+ });
+ $("rawV573Hardware").addEventListener("click",()=>{
+   const control=document.getElementById("rawV569NativePanel");
+   if(control&&!control.hidden){
+     control.scrollIntoView({behavior:"smooth",block:"start"});
+     control.querySelector("#rawV569Connect")?.focus({preventScroll:true});
+   }else setNotice("Original Bettermaker viewer requires a connected Mac RAW client (port 7099).");
+ });
  function setNotice(message){notified=message;$("rawV573State").textContent=message;}
  async function cmd(command,arg){
    try{return await window.RAWNative.studioV573(command,arg);}
@@ -157,7 +173,11 @@
    working=true;
    const result=await cmd(name,arg);
    if(result.ok){state=result.result;notified="";render();}
-   else setNotice(result.code||"Studio unavailable");
+   else{
+     // Revert optimistic controls if the Electron session engine rejects the edit.
+     selected=state?.chain?.slice()||selected;mode=state?.mode||mode;
+     render();setNotice(result.code||"Studio unavailable");
+   }
    working=false;
  }
  async function configure(){
