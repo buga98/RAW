@@ -17,6 +17,7 @@
  <div class="raw-v573-quicknav">
    <button id="rawV573Upload" type="button">01 Upload source WAV</button>
    <button id="rawV573Hardware" type="button">02 Open original VST3 control</button>
+   <button id="rawV573Inventory" type="button">Scan studio VST3 plugins</button>
    <span>03 Reserve · 04 Start · 05 Monitor tokens</span>
  </div>
  <div class="raw-v573-steps" aria-label="Studio session stages">
@@ -61,7 +62,7 @@
  const head=screen.querySelector(".screen-head");
  if(head)head.insertAdjacentElement("afterend",panel);else screen.prepend(panel);
  const $=id=>panel.querySelector("#"+id);
- let state=null,mode="simulation",selected=["bettermaker"],working=false,poll=null,notified="";
+ let state=null,mode="simulation",selected=["bettermaker"],working=false,poll=null,notified="",installedMap=null;
  const fmt=n=>Number(n||0).toFixed(2);
  const duration=s=>{
    const t=Math.max(0,Math.floor(s||0));
@@ -78,6 +79,14 @@
      control.querySelector("#rawV569Connect")?.focus({preventScroll:true});
    }else setNotice("Original Bettermaker viewer requires a connected Mac RAW client (port 7099).");
  });
+ async function scanPlugins(){
+   if(!window.RAWNative?.remoteV567)return setNotice("Studio client not configured");
+   const result=await window.RAWNative.remoteV567({kind:"inventory"}).catch(()=>({ok:false,code:"REMOTE_IPC_FAILURE"}));
+   if(!result.ok){setNotice(result.code||"Studio inventory unavailable");return;}
+   installedMap=new Map(result.devices.map(d=>[d.id,d.originalVst3Installed]));
+   render();setNotice("Original VST3 installation scan finished. Hardware connections must be tested separately.");
+ }
+ $("rawV573Inventory").addEventListener("click",()=>void scanPlugins());
  function setNotice(message){notified=message;$("rawV573State").textContent=message;}
  async function cmd(command,arg){
    try{return await window.RAWNative.studioV573(command,arg);}
@@ -107,7 +116,9 @@
      status.className=d.hardware==="verified-pilot"?"raw-v573-verified":"raw-v573-pending";
      head.append(tag,status);
      const title=document.createElement("strong");title.textContent=d.name;
-     const info=document.createElement("em");info.textContent=d.detail;
+     const info=document.createElement("em");
+     const installed=installedMap?.get(d.id);
+     info.textContent=d.detail+(installed===undefined?"":installed?" · VST3 FOUND ON STUDIO":" · VST3 NOT FOUND ON STUDIO");
      const price=document.createElement("span");price.className="raw-v573-device-price";
      price.textContent=fmt(d.rateCentsHour/100)+" test tokens / hour";
      const choose=document.createElement("span");choose.className="raw-v573-device-select";
