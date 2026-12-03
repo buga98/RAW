@@ -124,6 +124,12 @@ app.whenReady().then(()=>{
       : "com.raw.remote-studio"
   );
   createWindow();
+  // V5.67: client-only remote original vendor viewer, authenticated via loopback SSH tunnel.
+  if(process.env.RAW_V567_REMOTE_PILOT==="1"){
+    require("./raw-v567-remote-client.cjs").install({
+      electron:{BrowserWindow,ipcMain,Menu:require("electron").Menu},root:__dirname
+    });
+  }
   // V5.66: opt-in, local studio-only native VST3 pilot menu. No renderer IPC.
   if(process.env.RAW_V566_NATIVE_PILOT==="1"){
     require("./raw-v566-native-pilot.cjs").installElectronPilot({
