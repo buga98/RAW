@@ -1,93 +1,130 @@
-/* RAW V569: original remote vendor editor INSIDE RAW Control Room.
- * This is a genuine vendor HWND image, not a recreation of its controls.
- * The studio remains the sole owner of the actual analog hardware.
+/* RAW V572 — Studio Hardware Console
+ * Native original vendor editor inside RAW; no imitation plugin and no desktop-control API.
+ * Client-side responsive viewport, zoom, connected diagnostics and bounded pointer events.
  */
 "use strict";
 (()=>{
- const screen=document.getElementById("plugin");
- const host=document.getElementById("pluginHost");
+ const screen=document.getElementById("plugin"),host=document.getElementById("pluginHost");
  if(!screen||!host||!window.RAWNative?.remoteV567)return;
- let connected=false,busy=false,timer=null,dragging=false,mousePointerId=null;
- let last={x:.5,y:.5},seq=0,pollMs=450;
  const section=document.createElement("section");
  section.id="rawV569NativePanel";
- section.hidden=true;
- section.className="raw-v569-panel";
+ section.hidden=true;section.className="raw-v569-panel";
  section.innerHTML=`
  <div class="raw-v569-toolbar">
-   <div><strong>RAW · Original Bettermaker VST3</strong>
-     <small>Studio Native Hardware · Remote Control</small></div>
+   <div class="raw-v572-heading"><span class="raw-v572-live-led" id="rawV572Led"></span>
+     <div><strong>RAW · Bettermaker Mastering Equalizer</strong>
+     <small>ORIGINAL VST3 · REMOTE ANALOG STUDIO</small></div></div>
    <div class="raw-v569-buttons">
-     <span id="rawV569Status" role="status">Not connected</span>
+     <span id="rawV569Status" role="status">Studio disconnected</span>
      <button id="rawV569Connect" type="button" class="ghost-btn">Connect Studio</button>
      <button id="rawV569Disconnect" type="button" class="ghost-btn">Disconnect</button>
    </div>
  </div>
- <div class="raw-v569-canvas"><div id="rawV569Empty">Connect to the Windows RAW Studio Server to see the <b>original</b> Bettermaker GUI.</div>
- <img id="rawV569Image" alt="Original vendor Bettermaker VST3 window, live from the Windows studio" draggable="false" hidden></div>
- <div class="raw-v569-foot">PRIVATE HARDWARE PILOT · Actual analog device · No audio monitoring or analog print yet · Windows plugin must be visible and unobstructed</div>`;
+ <div class="raw-v572-controlbar">
+   <div class="raw-v572-zoom">
+     <button id="rawV572Fit" type="button" aria-label="Fit plugin to RAW window" class="ghost-btn">Fit</button>
+     <button id="rawV572Minus" type="button" aria-label="Reduce plugin zoom" class="ghost-btn">−</button>
+     <output id="rawV572Zoom" aria-live="polite">Fit</output>
+     <button id="rawV572Plus" type="button" aria-label="Increase plugin zoom" class="ghost-btn">+</button>
+     <button id="rawV572Native" type="button" aria-label="Show plugin at original pixel size" class="ghost-btn">100%</button>
+   </div>
+   <div class="raw-v572-metrics" aria-live="off">
+      <span><b id="rawV572Fps">0</b> FPS</span>
+      <span><b id="rawV572Latency">—</b> ms</span>
+      <span id="rawV572Resolution">—</span>
+   </div>
+ </div>
+ <div class="raw-v569-canvas" id="rawV572Viewport">
+   <div id="rawV569Empty">Connect Studio to view the original Bettermaker hardware editor directly in RAW.</div>
+   <img id="rawV569Image" alt="Original Bettermaker VST3 control window streamed from Windows studio" draggable="false" hidden>
+ </div>
+ <div class="raw-v569-foot"><span>SECURE LOCAL PILOT · ACTUAL ANALOG HARDWARE</span>
+   <span>VISUAL CONTROL ONLY — AUDIO ENGINE NOT CONNECTED</span></div>`;
  host.parentElement.insertBefore(section,host);
- const image=section.querySelector("#rawV569Image");
- const status=section.querySelector("#rawV569Status");
- const empty=section.querySelector("#rawV569Empty");
- function say(text){status.textContent=text;}
- async function call(payload){
-   try{return await window.RAWNative.remoteV567(payload);}
-   catch{return {ok:false,code:"REMOTE_IPC_FAILURE"};}
+ const $=id=>section.querySelector("#"+id);
+ const image=$("rawV569Image"),status=$("rawV569Status"),empty=$("rawV569Empty"),viewport=$("rawV572Viewport");
+ const led=$("rawV572Led"),fpsLabel=$("rawV572Fps"),latencyLabel=$("rawV572Latency"),resLabel=$("rawV572Resolution"),zoomLabel=$("rawV572Zoom");
+ let connected=false,fetching=false,timer=null,dragging=false,dragId=null;
+ let last={x:.5,y:.5},seq=0,zoom=0,originalWidth=1280,frameTimes=[],pointerChain=Promise.resolve(),lastMove=0;
+ function say(t){status.textContent=t;}
+ function call(p){return Promise.resolve().then(()=>window.RAWNative.remoteV567(p)).catch(()=>({ok:false,code:"REMOTE_IPC_FAILURE"}));}
+ function applyZoom(){
+   const effective=zoom===0?Math.min(1,(viewport.clientWidth-16)/Math.max(originalWidth,1)):zoom;
+   image.style.width=Math.max(1,Math.round(originalWidth*effective))+"px";
+   image.style.maxWidth="none";
+   zoomLabel.textContent=zoom===0?"Fit":Math.round(zoom*100)+"%";
  }
  function point(e){
    const b=image.getBoundingClientRect();
-   return {x:Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),
-           y:Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))};
+   return {x:Math.min(1,Math.max(0,(e.clientX-b.left)/Math.max(1,b.width))),
+           y:Math.min(1,Math.max(0,(e.clientY-b.top)/Math.max(1,b.height)))};
  }
- async function mouse(action,p){
-   const result=await call({kind:"pointer",action,x:p.x,y:p.y});
-   if(!result.ok)say("Pointer: "+(result.code||"Unavailable"));
+ function mouse(action,p){
+   // Guarantee that mouse-up cannot overtake preceding pointer operations.
+   const op=pointerChain.then(()=>call({kind:"pointer",action,x:p.x,y:p.y}));
+   pointerChain=op.then(r=>{if(!r.ok)say("Pointer: "+(r.code||"Unavailable"));}).catch(()=>{});
+   return pointerChain;
  }
  function release(){
    if(!dragging)return;
-   dragging=false;mousePointerId=null;
+   dragging=false;dragId=null;
    void mouse("up",last);
  }
  function disconnect(){
-   connected=false;seq++;
-   clearTimeout(timer);timer=null;
-   release();say("Disconnected");
+   connected=false;seq++;clearTimeout(timer);timer=null;
+   release();led.classList.remove("connected");say("Studio disconnected");
  }
  async function frame(session){
-   if(!connected||busy||session!==seq)return;
-   busy=true;
+   if(!connected||fetching||session!==seq)return;
+   if(document.hidden||!screen.classList.contains("active")){
+     timer=setTimeout(()=>frame(session),850);return;
+   }
+   fetching=true;
    const start=performance.now();
    try{
      const r=await call({kind:"frame"});
      if(session!==seq||!connected)return;
-     if(!r.ok){say(r.code||"Studio unavailable");return;}
+     if(!r.ok){say(r.code||"Studio unavailable");led.classList.remove("connected");return;}
      image.src="data:image/jpeg;base64,"+r.image;
-     image.hidden=false;
-     empty.hidden=true;
-     say("Studio connected · "+Math.round(performance.now()-start)+" ms frame");
+     originalWidth=r.width;
+     if(image.hidden){image.hidden=false;empty.hidden=true;}
+     resLabel.textContent=r.width+" × "+r.height;
+     applyZoom();
+     const ms=Math.round(performance.now()-start);
+     latencyLabel.textContent=String(ms);
+     const now=performance.now();
+     frameTimes.push(now);
+     while(frameTimes.length&&now-frameTimes[0]>3000)frameTimes.shift();
+     fpsLabel.textContent=(frameTimes.length/Math.min(3,Math.max(.5,(now-(frameTimes[0]||now))/1000))).toFixed(1);
+     say("Original plugin connected");led.classList.add("connected");
    }finally{
-     busy=false;
-     if(connected&&session===seq)timer=setTimeout(()=>frame(session),pollMs);
+     fetching=false;
+     if(connected&&session===seq)timer=setTimeout(()=>frame(session),80);
    }
  }
  async function connect(){
    disconnect();say("Connecting to studio…");
    const r=await call({kind:"status"});
-   if(!r.ok){say(r.code||"No studio connection");return;}
-   connected=true;const session=++seq;
-   void frame(session);
+   if(!r.ok){say(r.code||"Studio unavailable");return;}
+   frameTimes=[];connected=true;const session=++seq;void frame(session);
  }
+ function setZoom(z){zoom=z;applyZoom();}
+ $("rawV569Connect").addEventListener("click",connect);
+ $("rawV569Disconnect").addEventListener("click",disconnect);
+ $("rawV572Fit").addEventListener("click",()=>setZoom(0));
+ $("rawV572Native").addEventListener("click",()=>setZoom(1));
+ $("rawV572Minus").addEventListener("click",()=>setZoom(Math.max(.45,(zoom||Math.min(1,(viewport.clientWidth-16)/originalWidth))-.1)));
+ $("rawV572Plus").addEventListener("click",()=>setZoom(Math.min(2.0,(zoom||Math.min(1,(viewport.clientWidth-16)/originalWidth))+.1)));
+ const observer=typeof ResizeObserver==="function"?new ResizeObserver(()=>{if(zoom===0)applyZoom();}):null;
+ observer?.observe(viewport);
  image.addEventListener("pointerdown",e=>{
    if(!connected||e.button!==0)return;
-   dragging=true;mousePointerId=e.pointerId;
-   image.setPointerCapture(e.pointerId);
+   dragging=true;dragId=e.pointerId;image.setPointerCapture(e.pointerId);
    last=point(e);void mouse("down",last);e.preventDefault();
  });
- let lastMove=0;
  image.addEventListener("pointermove",e=>{
-   if(!connected||!dragging||e.pointerId!==mousePointerId)return;
-   const now=performance.now();if(now-lastMove<42)return;
+   if(!connected||!dragging||e.pointerId!==dragId)return;
+   const now=performance.now();if(now-lastMove<45)return;
    lastMove=now;last=point(e);void mouse("move",last);
  });
  function end(e){
@@ -99,31 +136,21 @@
  image.addEventListener("pointercancel",end);
  window.addEventListener("blur",release);
  window.addEventListener("beforeunload",disconnect);
- section.querySelector("#rawV569Connect").addEventListener("click",connect);
- section.querySelector("#rawV569Disconnect").addEventListener("click",disconnect);
  async function enable(){
    try{
-     const r=await window.RAWNative.getRuntimeInfo();
-     if(!r?.testMode||!r?.localApp)return;
-     // A Windows-only studio intentionally does not launch the Mac client panel.
-     if(r.runtimePlatform==="win32"&&!r.remotePilotEnabled)return;
-     if(!r.remotePilotEnabled){
-       // Explain missing launcher token instead of silently hiding Bettermaker,
-       // and never invoke IPC when no Electron handler is installed.
-       section.hidden=false;
-       say("Mac studio connection not configured");
-       empty.textContent="RAW remote studio is not enabled. Quit RAW, then launch it from Terminal with RAW_V567_REMOTE_PILOT=1 and your private RAW_V567_TOKEN. Keep the existing SSH tunnel on port 7099.";
-       section.querySelector("#rawV569Connect").disabled=true;
+     const info=await window.RAWNative.getRuntimeInfo();
+     if(!info?.testMode||!info?.localApp)return;
+     if(info.runtimePlatform==="win32"&&!info.remotePilotEnabled)return;
+     section.hidden=false;
+     if(!info.remotePilotEnabled){
+       say("Remote Studio not configured");
+       empty.textContent="Launch RAW with RAW_V567_REMOTE_PILOT=1 and a private RAW_V567_TOKEN in the same Mac Terminal. Existing SSH tunnel stays on port 7099.";
+       $("rawV569Connect").disabled=true;
        return;
      }
-     // Do not show the hardware panel unless the explicit V567/V569 pilot is enabled.
      const s=await call({kind:"status"});
-     // A disconnected SSH tunnel should still display the panel if the RAW
-     // pilot is enabled; disabled IPC returns REMOTE_PILOT_DISABLED.
-     if(s.code==="REMOTE_PILOT_DISABLED"||s.code==="UNTRUSTED_VIEWER")return;
-     section.hidden=false;
-     say(s.ok?"Studio available":"Studio offline · connect when ready");
-   }catch{}
+     say(s.ok?"Studio ready · click Connect":"Studio offline · check SSH tunnel");
+   }catch{say("Studio setup unavailable");}
  }
  void enable();
 })();
