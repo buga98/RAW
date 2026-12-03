@@ -27,6 +27,18 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
     try{
       const child=spawn(host,[plugin],{shell:false,windowsHide:false,stdio:"ignore",detached:false});
       active=child;
+      // V569 opt-in: brand/size the native HWND AFTER the vendor editor opens.
+      // Keep vendor plugin and original V566 standalone launch unchanged.
+      if(env.RAW_V569_BRANDED_HOST==="1" && child.pid){
+        const brandingScript=path.join(root,"scripts","raw-v569-brand-editorhost.ps1");
+        if(exists(brandingScript)){
+          const branding=spawn("powershell.exe",[
+            "-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass",
+            "-File",brandingScript,"-TargetProcessId",String(child.pid)
+          ],{shell:false,windowsHide:true,stdio:"ignore",detached:false});
+          branding.on("error",()=>{});
+        }
+      }
       child.once("error",()=>{if(active===child)active=null;});
       child.once("exit",()=>{if(active===child)active=null;});
       return {ok:true,code:"HOST_PROCESS_STARTED_NOT_HARDWARE_VERIFIED",pid:child.pid??null};
