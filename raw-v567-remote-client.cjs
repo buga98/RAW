@@ -40,7 +40,9 @@ async function request(input,{env=process.env,fetchImpl=fetch}={}){
         !Number.isInteger(data.width)||data.width<200||data.width>3000||
         !Number.isInteger(data.height)||data.height<150||data.height>2200)
         return {ok:false,code:"INVALID_FRAME"};
-      return {ok:true,image:data.image,width:data.width,height:data.height};
+      return {ok:true,image:data.image,width:data.width,height:data.height,
+        captureScope:typeof data.captureScope==="string"?data.captureScope:"legacy-window",
+        captureMode:typeof data.captureMode==="string"?data.captureMode:"legacy-screen"};
     }
     return {ok:true,...(input.kind==="status"?{service:data.service,mode:data.mode}: {})};
   }catch(e){return {ok:false,code:"SSH_TUNNEL_OR_STUDIO_UNAVAILABLE"};}
