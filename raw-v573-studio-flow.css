@@ -67,3 +67,12 @@
 .raw-v573-quicknav button:hover{background:#1b6267}
 .raw-v573-quicknav span{font-size:10px;color:#8ca9ba}
 @media(max-width:680px){.raw-v573-quicknav{padding:0 12px 12px}}
+
+.raw-v573-steps span.current{background:#1d6a64;color:#c5fff3}
+.raw-v573-steps span.complete{background:#153b3a;color:#71dcca}
+.raw-v573-readiness{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 24px 12px}
+.raw-v573-readiness>div{background:rgba(8,27,42,.72);padding:11px;border:1px solid rgba(77,122,142,.3);border-radius:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.raw-v573-readiness b{font-size:10px;color:#cceaf0}
+.raw-v573-readiness span{font-size:10px;line-height:1.55;color:#8fb1be}
+@media(max-width:900px){.raw-v573-readiness{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.raw-v573-readiness{grid-template-columns:1fr;padding:0 12px 12px}}
