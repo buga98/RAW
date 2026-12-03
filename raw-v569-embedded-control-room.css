@@ -8,7 +8,7 @@
 #rawV569Status{font-size:12px;color:#9acecd}
 .raw-v569-canvas{display:flex;align-items:center;justify-content:center;min-height:320px;max-width:100%;padding:10px;border-radius:12px;overflow:auto;background:#06101b;border:1px solid rgba(96,142,167,.3)}
 #rawV569Empty{padding:80px 18px;text-align:center;color:#abc3d2;line-height:1.55}
-#rawV569Image{display:block;max-width:100%;width:auto;height:auto;object-fit:contain;touch-action:none;user-select:none;-webkit-user-drag:none;cursor:crosshair}
+#rawV569Image{display:block;max-width:100%;width:100%;height:auto;object-fit:contain;touch-action:none;user-select:none;-webkit-user-drag:none;cursor:crosshair}
 #rawV569Image[hidden]{display:none}
 .raw-v569-foot{color:#8ba8b5;font-size:11px;letter-spacing:.02em;margin-top:10px;line-height:1.6}
 @media(max-width:720px){.raw-v569-toolbar{align-items:flex-start}.raw-v569-buttons{width:100%}.raw-v569-canvas{min-height:220px;padding:4px}#rawV569NativePanel.raw-v569-panel{padding:9px}}
