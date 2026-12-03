@@ -104,7 +104,18 @@
  async function enable(){
    try{
      const r=await window.RAWNative.getRuntimeInfo();
-     if(!r?.testMode||!r?.localApp||!r?.remotePilotEnabled)return;
+     if(!r?.testMode||!r?.localApp)return;
+     // A Windows-only studio intentionally does not launch the Mac client panel.
+     if(r.runtimePlatform==="win32"&&!r.remotePilotEnabled)return;
+     if(!r.remotePilotEnabled){
+       // Explain missing launcher token instead of silently hiding Bettermaker,
+       // and never invoke IPC when no Electron handler is installed.
+       section.hidden=false;
+       say("Mac studio connection not configured");
+       empty.textContent="RAW remote studio is not enabled. Quit RAW, then launch it from Terminal with RAW_V567_REMOTE_PILOT=1 and your private RAW_V567_TOKEN. Keep the existing SSH tunnel on port 7099.";
+       section.querySelector("#rawV569Connect").disabled=true;
+       return;
+     }
      // Do not show the hardware panel unless the explicit V567/V569 pilot is enabled.
      const s=await call({kind:"status"});
      // A disconnected SSH tunnel should still display the panel if the RAW
