@@ -56,8 +56,11 @@ function Invoke-RawEditorCommand($cmd) {
         # Some accelerated plugin editors do NOT paint via PrintWindow; use
         # RAW_V572_WINDOW_CAPTURE=0 to fall back to previously proven V568.
         if($env:RAW_V572_WINDOW_CAPTURE -eq '1'){
-          $ok=[RawV568Win32]::PrintWindow($hwnd,$gfx.GetHdc(),2)
-          $gfx.ReleaseHdc()
+          $hdc=$gfx.GetHdc()
+          try{
+            # PW_CLIENTONLY (1) + PW_RENDERFULLCONTENT (2)
+            $ok=[RawV568Win32]::PrintWindow($hwnd,$hdc,3)
+          }finally{$gfx.ReleaseHdc($hdc)}
           if(-not $ok){throw 'PRINTWINDOW_UNSUPPORTED_USE_LEGACY_CAPTURE'}
         }else{
           $gfx.CopyFromScreen($origin.X,$origin.Y,0,0,[System.Drawing.Size]::new($width,$height))
