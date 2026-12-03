@@ -12,7 +12,8 @@ function allowed(env=process.env){
 }
 function commandPayload(input){
   if(!input||typeof input!=="object")return null;
-  if(input.kind==="status"||input.kind==="frame")return {method:"GET",path:input.kind==="status"?"/status":"/frame"};
+  if(input.kind==="status"||input.kind==="frame"||input.kind==="inventory")
+    return {method:"GET",path:"/"+input.kind};
   if(input.kind==="pointer"){
     if(!["down","move","up"].includes(input.action)||
       typeof input.x!=="number"||typeof input.y!=="number"||
@@ -35,6 +36,13 @@ async function request(input,{env=process.env,fetchImpl=fetch}={}){
     });
     const data=await response.json();
     if(!response.ok||data.ok!==true)return {ok:false,code:data.code||"STUDIO_REQUEST_FAILED"};
+    if(input.kind==="inventory"){
+      const known=new Set(["bettermaker","ngBusComp","ngTubeComp"]);
+      if(!Array.isArray(data.devices)||data.devices.length>3)return {ok:false,code:"INVALID_INVENTORY"};
+      return {ok:true,devices:data.devices
+        .filter(d=>d&&known.has(d.id))
+        .map(d=>({id:d.id,originalVst3Installed:d.originalVst3Installed===true}))};
+    }
     if(input.kind==="frame"){
       if(typeof data.image!=="string"||data.image.length>12*1024*1024||
         !Number.isInteger(data.width)||data.width<200||data.width>3000||
