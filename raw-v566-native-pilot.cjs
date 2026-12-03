@@ -16,14 +16,19 @@ function isEnabled(env=process.env,platform=process.platform) {
   return platform==="win32" && env.RAW_TEST_MODE==="1" &&
     env.RAW_V566_NATIVE_PILOT==="1" && env.RAW_DESKTOP_BETA!=="1";
 }
-function createPilot({root,env=process.env,platform=process.platform,exists=fs.existsSync,spawn=childProcess.spawn}){
+function createPilot({root,env=process.env,platform=process.platform,exists=fs.existsSync,spawn=childProcess.spawn,
+  findVendor=require("./raw-v573-native-inventory.cjs").findOriginalVst3}){
   let active=null;
-  function launch(){
+  function launchDevice(deviceId="bettermaker"){
+    if(!["bettermaker","ngBusComp","ngTubeComp"].includes(deviceId))
+      return {ok:false,code:"DEVICE_NOT_ALLOWED"};
     if(!isEnabled(env,platform))return {ok:false,code:"LOCAL_WINDOWS_PILOT_DISABLED"};
     if(active && active.exitCode===null && !active.killed)return {ok:false,code:"HOST_ALREADY_RUNNING"};
-    const {host,plugin}=pilotPaths(root);
+    const {host,plugin:bettermaker}=pilotPaths(root);
     if(!exists(host))return {ok:false,code:"EDITORHOST_NOT_BUILT",path:host};
-    if(!exists(plugin))return {ok:false,code:"BETTERMAKER_VST3_NOT_INSTALLED"};
+    const plugin=deviceId==="bettermaker"?bettermaker:findVendor(deviceId);
+    if(!plugin||!exists(plugin))
+      return {ok:false,code:"ORIGINAL_VST3_NOT_INSTALLED",deviceId};
     try{
       const child=spawn(host,[plugin],{shell:false,windowsHide:false,stdio:"ignore",detached:false});
       active=child;
@@ -52,7 +57,8 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
     try{active.kill();active=null;return {ok:true,code:"STOP_REQUESTED"};}
     catch{return {ok:false,code:"STOP_FAILED"};}
   }
-  return Object.freeze({launch,stop,paths:pilotPaths(root)});
+  const launch=()=>launchDevice("bettermaker");
+  return Object.freeze({launch,launchDevice,stop,paths:pilotPaths(root)});
 }
 function installElectronPilot({electron,root,env=process.env,platform=process.platform}){
   if(!isEnabled(env,platform))return false;
@@ -65,6 +71,21 @@ function installElectronPilot({electron,root,env=process.env,platform=process.pl
         if(!result.ok)dialog.showMessageBoxSync(BrowserWindow.getFocusedWindow()||undefined,{
           type:"warning",title:"RAW Native Pilot",message:"Cannot start native VST3 host: "+result.code,
           detail:result.path||"Close Cubase/Cantabile and verify the host and original plugin."
+        });
+      }},
+      {type:"separator"},
+      {label:"Preview original WesAudio ngBusComp VST3 (IF INSTALLED)",click:()=>{
+        const result=pilot.launchDevice("ngBusComp");
+        if(!result.ok)dialog.showMessageBoxSync({
+          type:"warning",title:"RAW Native Plugin",message:result.code,
+          detail:"Install licensed WesAudio original VST3 first. Only one EditorHost pilot at a time; stop the previous host."
+        });
+      }},
+      {label:"Preview original WesAudio ngTubeComp VST3 (IF INSTALLED)",click:()=>{
+        const result=pilot.launchDevice("ngTubeComp");
+        if(!result.ok)dialog.showMessageBoxSync({
+          type:"warning",title:"RAW Native Plugin",message:result.code,
+          detail:"Install licensed WesAudio original VST3 first. Only one EditorHost pilot at a time; stop the previous host."
         });
       }},
       {label:"Stop RAW Pilot Host",click:()=>{pilot.stop();}},
