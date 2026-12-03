@@ -111,7 +111,6 @@
      // pilot is enabled; disabled IPC returns REMOTE_PILOT_DISABLED.
      if(s.code==="REMOTE_PILOT_DISABLED"||s.code==="UNTRUSTED_VIEWER")return;
      section.hidden=false;
-     section.querySelector("#rawV569Connect").focus({preventScroll:true});
      say(s.ok?"Studio available":"Studio offline · connect when ready");
    }catch{}
  }
