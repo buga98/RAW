@@ -1,4 +1,4 @@
-# RAW V5.68 — persistent Windows EditorHost capture/input worker.
+# RAW V5.72 — persistent Windows EditorHost capture/input worker with plugin-only client capture.
 # Keeps Win32 interop and System.Drawing loaded once rather than booting
 # a new PowerShell process for every screenshot or mouse action.
 # stdin: ONE compact JSON object per line, allowed action frame/down/move/up.
@@ -14,6 +14,10 @@ public static class RawV568Win32 {
     public int Left,Top,Right,Bottom;
   }
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X,Y; }
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT pt);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
@@ -30,25 +34,47 @@ function Invoke-RawEditorCommand($cmd) {
       -not [RawV568Win32]::IsIconic($_.MainWindowHandle) } |
     Select-Object -First 1
   if(-not $window){ throw 'EDITORHOST_WINDOW_NOT_FOUND' }
-  $rect=[RawV568Win32+RECT]::new()
-  if(-not [RawV568Win32]::GetWindowRect($window.MainWindowHandle,[ref]$rect)){
-    throw 'GET_WINDOW_RECT_FAILED'
+  $hwnd=$window.MainWindowHandle
+  # Capture the actual plugin HOST CLIENT AREA, never the Windows title bar.
+  $client=[RawV568Win32+RECT]::new()
+  $origin=[RawV568Win32+POINT]::new()
+  if(-not [RawV568Win32]::GetClientRect($hwnd,[ref]$client) -or
+     -not [RawV568Win32]::ClientToScreen($hwnd,[ref]$origin)){
+    throw 'EDITOR_CLIENT_RECT_FAILED'
   }
-  $width=$rect.Right-$rect.Left; $height=$rect.Bottom-$rect.Top
+  $width=$client.Right-$client.Left; $height=$client.Bottom-$client.Top
   if($width -lt 200 -or $height -lt 150 -or $width -gt 3000 -or $height -gt 2200){
-    throw 'INVALID_EDITOR_WINDOW_SIZE'
+    throw 'INVALID_EDITOR_CLIENT_SIZE'
   }
   if($action -ceq 'frame') {
     $bmp=[System.Drawing.Bitmap]::new($width,$height)
     try{
       $gfx=[System.Drawing.Graphics]::FromImage($bmp)
       try{
-        $gfx.CopyFromScreen($rect.Left,$rect.Top,0,0,[System.Drawing.Size]::new($width,$height))
+        # V572 opt-in: capture from this HWND itself. PrintWindow avoids
+        # publishing other Windows desktop windows over the VST3.
+        # Some accelerated plugin editors do NOT paint via PrintWindow; use
+        # RAW_V572_WINDOW_CAPTURE=0 to fall back to previously proven V568.
+        if($env:RAW_V572_WINDOW_CAPTURE -eq '1'){
+          $ok=[RawV568Win32]::PrintWindow($hwnd,$gfx.GetHdc(),2)
+          $gfx.ReleaseHdc()
+          if(-not $ok){throw 'PRINTWINDOW_UNSUPPORTED_USE_LEGACY_CAPTURE'}
+        }else{
+          $gfx.CopyFromScreen($origin.X,$origin.Y,0,0,[System.Drawing.Size]::new($width,$height))
+        }
       }finally{$gfx.Dispose()}
       $stream=[System.IO.MemoryStream]::new()
       try{
-        $bmp.Save($stream,[System.Drawing.Imaging.ImageFormat]::Jpeg)
-        return @{ok=$true;width=$width;height=$height;image=[Convert]::ToBase64String($stream.ToArray())}
+        # JPEG encoder quality 64 trades screen-detail against tunnel latency.
+        $codec=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() |
+          Where-Object { $_.MimeType -eq 'image/jpeg' } | Select-Object -First 1
+        $parameters=[System.Drawing.Imaging.EncoderParameters]::new(1)
+        try{
+          $parameters.Param[0]=[System.Drawing.Imaging.EncoderParameter]::new(
+            [System.Drawing.Imaging.Encoder]::Quality,[long]72)
+          $bmp.Save($stream,$codec,$parameters)
+        }finally{$parameters.Dispose()}
+        return @{ok=$true;width=$width;height=$height;image=[Convert]::ToBase64String($stream.ToArray());captureMode=$(if($env:RAW_V572_WINDOW_CAPTURE -eq '1'){'window'}else{'client-screen'})}
       }finally{$stream.Dispose()}
     }finally{$bmp.Dispose()}
   }
@@ -56,8 +82,8 @@ function Invoke-RawEditorCommand($cmd) {
   if([double]::IsNaN($x) -or [double]::IsNaN($y) -or
     [double]::IsInfinity($x) -or [double]::IsInfinity($y) -or
     $x -lt 0 -or $x -gt 1 -or $y -lt 0 -or $y -gt 1){throw 'INVALID_POINTER'}
-  $px=$rect.Left+[Math]::Min($width-1,[Math]::Max(0,[Math]::Floor($x*$width)))
-  $py=$rect.Top+[Math]::Min($height-1,[Math]::Max(0,[Math]::Floor($y*$height)))
+  $px=$origin.X+[Math]::Min($width-1,[Math]::Max(0,[Math]::Floor($x*$width)))
+  $py=$origin.Y+[Math]::Min($height-1,[Math]::Max(0,[Math]::Floor($y*$height)))
   [void][RawV568Win32]::SetForegroundWindow($window.MainWindowHandle)
   [void][RawV568Win32]::SetCursorPos($px,$py)
   if($action -ceq 'down') {[RawV568Win32]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero)}
