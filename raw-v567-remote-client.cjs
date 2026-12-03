@@ -50,6 +50,7 @@ function install({electron,root,env=process.env}){
   const {BrowserWindow,ipcMain,Menu}=electron;
   const file=path.join(root,"raw-v567-remote-viewer.html");
   const url=pathToFileURL(file).href;
+  const rawIndexUrl=pathToFileURL(path.join(root,"index.html")).href;
   let viewer=null;
   function show(){
     if(viewer&&!viewer.isDestroyed()){viewer.show();viewer.focus();return;}
@@ -68,8 +69,12 @@ function install({electron,root,env=process.env}){
     viewer.on("closed",()=>{viewer=null;});
   }
   ipcMain.handle("raw-v567-remote-command",(event,input)=>{
-    if(!viewer||viewer.isDestroyed()||event.sender!==viewer.webContents||
-      event.sender.getURL().split(/[?#]/)[0]!==url)
+    const source=event.sender.getURL().split(/[?#]/)[0];
+    const isViewer=viewer&&!viewer.isDestroyed()&&event.sender===viewer.webContents&&source===url;
+    const owner=BrowserWindow.fromWebContents(event.sender);
+    const isRawControlRoom=owner&&!owner.isDestroyed()&&source===rawIndexUrl&&
+      owner.webContents===event.sender;
+    if(!isViewer&&!isRawControlRoom)
       return {ok:false,code:"UNTRUSTED_VIEWER"};
     return request(input,{env});
   });
