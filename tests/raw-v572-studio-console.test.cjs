@@ -18,7 +18,7 @@ test("V572 native capture uses just original VST3 client area and corresponding 
 test("V572 embedded original VST3 offers fit, native zoom and real diagnostics",()=>{
  const js=read("raw-v569-embedded-control-room.js");
  for(const name of ["rawV572Fit","rawV572Native","rawV572Fps","rawV572Latency","rawV572Resolution",
-  "ResizeObserver","kind:\"frame\"","kind:\"pointer\"","pointerChain","setPointerCapture"])
+  "ResizeObserver","rawV572Focus","raw-v572-focus-mode","kind:\"frame\"","kind:\"pointer\"","pointerChain","setPointerCapture"])
   assert.ok(js.includes(name),name);
  assert.ok(js.includes('screen.classList.contains("active")'),"pause when Control Room not visible");
 });
