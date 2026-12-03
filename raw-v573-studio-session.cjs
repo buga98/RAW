@@ -1,4 +1,4 @@
-/* RAW V5.73 Studio Session laboratory — local TEST only, no Stripe/Firebase/hardware dispatch.
+/* RAW V5.73 Studio Session laboratory — local TEST only; no external payment, account writes or hardware dispatch.
  * All money is demo credit; rates reuse the existing V534 wallet lab catalogue.
  */
 "use strict";
