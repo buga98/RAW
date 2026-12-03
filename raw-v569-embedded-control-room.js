@@ -16,6 +16,7 @@
      <small>ORIGINAL VST3 · REMOTE ANALOG STUDIO</small></div></div>
    <div class="raw-v569-buttons">
      <span id="rawV569Status" role="status">Studio disconnected</span>
+     <button id="rawV572Focus" type="button" class="ghost-btn">Focus Studio</button>
      <button id="rawV569Connect" type="button" class="ghost-btn">Connect Studio</button>
      <button id="rawV569Disconnect" type="button" class="ghost-btn">Disconnect</button>
    </div>
@@ -44,7 +45,7 @@
  const $=id=>section.querySelector("#"+id);
  const image=$("rawV569Image"),status=$("rawV569Status"),empty=$("rawV569Empty"),viewport=$("rawV572Viewport");
  const led=$("rawV572Led"),fpsLabel=$("rawV572Fps"),latencyLabel=$("rawV572Latency"),resLabel=$("rawV572Resolution"),zoomLabel=$("rawV572Zoom");
- let connected=false,fetching=false,timer=null,dragging=false,dragId=null;
+ let connected=false,fetching=false,timer=null,dragging=false,dragId=null,focused=false;
  let last={x:.5,y:.5},seq=0,zoom=0,originalWidth=1280,frameTimes=[],pointerChain=Promise.resolve(),lastMove=0;
  function say(t){status.textContent=t;}
  function call(p){return Promise.resolve().then(()=>window.RAWNative.remoteV567(p)).catch(()=>({ok:false,code:"REMOTE_IPC_FAILURE"}));}
@@ -108,6 +109,17 @@
    if(!r.ok){say(r.code||"Studio unavailable");return;}
    frameTimes=[];connected=true;const session=++seq;void frame(session);
  }
+ function focusMode(on){
+   focused=on;
+   section.classList.toggle("raw-v572-focus-mode",on);
+   document.body.classList.toggle("raw-v572-body-focus",on);
+   $("rawV572Focus").textContent=on?"Exit Focus":"Focus Studio";
+   requestAnimationFrame(applyZoom);
+ }
+ $("rawV572Focus").addEventListener("click",()=>focusMode(!focused));
+ document.addEventListener("keydown",e=>{
+   if(e.key==="Escape"&&focused){focusMode(false);e.preventDefault();}
+ });
  function setZoom(z){zoom=z;applyZoom();}
  $("rawV569Connect").addEventListener("click",connect);
  $("rawV569Disconnect").addEventListener("click",disconnect);
@@ -135,7 +147,7 @@
  image.addEventListener("pointerup",end);
  image.addEventListener("pointercancel",end);
  window.addEventListener("blur",release);
- window.addEventListener("beforeunload",disconnect);
+ window.addEventListener("beforeunload",()=>{disconnect();focusMode(false);});
  async function enable(){
    try{
      const info=await window.RAWNative.getRuntimeInfo();
