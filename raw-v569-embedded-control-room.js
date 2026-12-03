@@ -88,7 +88,7 @@
      image.src="data:image/jpeg;base64,"+r.image;
      originalWidth=r.width;
      if(image.hidden){image.hidden=false;empty.hidden=true;}
-     resLabel.textContent=r.width+" × "+r.height;
+     resLabel.textContent=r.width+" × "+r.height+" · "+(r.captureScope||"original")+" · "+(r.captureMode||"capture");
      applyZoom();
      const ms=Math.round(performance.now()-start);
      latencyLabel.textContent=String(ms);
