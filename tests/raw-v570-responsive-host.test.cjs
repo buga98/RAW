@@ -20,5 +20,5 @@ test("V570 Control Room scales remote image with aspect ratio and hides pilot on
  assert.match(css,/#rawV569Image\{[^}]*width:100%;height:auto/);
  const main=load("index.js"),panel=load("raw-v569-embedded-control-room.js");
  assert.match(main,/remotePilotEnabled:/);
- assert.match(panel,/!r\?\.remotePilotEnabled/);
+ assert.match(panel,/!info\.remotePilotEnabled/);
 });
