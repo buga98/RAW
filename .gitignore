@@ -23,3 +23,6 @@ calibration-output-v536/
 
 # RAW V5.43 acceptance artifacts — may include private user WAV/project data
 artifacts/raw-v543-acceptance/
+
+# RAW V5.65: local Steinberg VST3 SDK checkout and native build outputs
+.raw-tools/
