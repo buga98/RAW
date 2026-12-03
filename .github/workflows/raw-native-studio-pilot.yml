@@ -1,0 +1,55 @@
+name: RAW native studio pilot checks
+
+on:
+  push:
+    branches:
+      - feature/raw-v564-native-vst3-host
+  pull_request:
+    paths:
+      - 'raw-v5**'
+      - 'raw-v56**'
+      - 'raw-v57**'
+      - 'scripts/raw-v56**'
+      - 'scripts/raw-v57**'
+      - 'tests/raw-v56**'
+      - 'tests/raw-v57**'
+      - '.github/workflows/raw-native-studio-pilot.yml'
+
+jobs:
+  native-studio-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Studio native session and control contracts
+        shell: bash
+        run: |
+          node --test \
+            tests/raw-v566-native-pilot.test.cjs \
+            tests/raw-v567-remote-native-pilot.test.cjs \
+            tests/raw-v568-native-worker.test.cjs \
+            tests/raw-v569-embedded-native-editor.test.cjs \
+            tests/raw-v570-responsive-host.test.cjs \
+            tests/raw-v571-mac-remote-launch.test.cjs \
+            tests/raw-v572-studio-console.test.cjs \
+            tests/raw-v573-studio-session.test.cjs \
+            tests/raw-v573-native-inventory.test.cjs \
+            tests/raw-v574-vendor-preview.test.cjs
+      - name: JS syntax checks for new native studio files
+        shell: bash
+        run: |
+          node --check raw-v573-studio-session.cjs
+          node --check raw-v573-studio-flow.js
+          node --check raw-v573-native-inventory.cjs
+          node --check raw-v566-native-pilot.cjs
+          node --check raw-v569-embedded-control-room.js
+          node --check index.js
+      - name: On-device hardware checks remain manual
+        shell: bash
+        run: echo "CI does not claim Bettermaker, WesAudio, ASIO hardware or analog WAV print verified."
