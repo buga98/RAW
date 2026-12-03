@@ -104,7 +104,7 @@
  async function enable(){
    try{
      const r=await window.RAWNative.getRuntimeInfo();
-     if(!r?.testMode||!r?.localApp)return;
+     if(!r?.testMode||!r?.localApp||!r?.remotePilotEnabled)return;
      // Do not show the hardware panel unless the explicit V567/V569 pilot is enabled.
      const s=await call({kind:"status"});
      // A disconnected SSH tunnel should still display the panel if the RAW
