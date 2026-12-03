@@ -11,13 +11,13 @@ test("V569 RAW Control Room mounts native vendor editor without a replaced plugi
  assert.match(html,/raw-v569-embedded-control-room\.js/);
  assert.match(html,/raw-v569-embedded-control-room\.css/);
  const js=read("raw-v569-embedded-control-room.js");
- assert.match(js,/id="rawV569NativePanel"/);
+ assert.match(js,/section\.id="rawV569NativePanel"/);
  assert.match(js,/insertBefore\(section,host\)/);
  assert.match(js,/RAWNative\.remoteV567/);
  assert.match(js,/kind:"pointer"/);
  assert.match(js,/kind:"frame"/);
 });
-test("V569 native host window gets custom branding and non-resizable style only when opted in",()=>{
+test("V569 native host window gets opt-in custom branding and bounded resize",()=>{
  const pilot=read("raw-v566-native-pilot.cjs");
  assert.match(pilot,/RAW_V569_BRANDED_HOST==="1"/);
  assert.match(pilot,/raw-v569-brand-editorhost\.ps1/);
