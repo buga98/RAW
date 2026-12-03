@@ -26,6 +26,12 @@
    <span data-stage="running">03 · RUN SESSION</span>
    <span data-stage="ended">04 · REVIEW</span>
  </div>
+ <div class="raw-v573-readiness" aria-label="Studio engine readiness">
+   <div><b>Native VST3 control</b><span>Bettermaker hardware pilot confirmed</span></div>
+   <div><b>ngBusComp + ngTubeComp</b><span id="rawV573WesStatus">Plugin inventory not yet checked</span></div>
+   <div><b>Analog I/O</b><span>Interface and physical channel routing unverified</span></div>
+   <div><b>Analog WAV print</b><span>Not yet implemented · cannot export processed audio</span></div>
+ </div>
  <div class="raw-v573-mode" role="group" aria-label="Studio test mode">
    <button type="button" class="raw-v573-modebtn selected" data-mode="simulation">3-Device Demo</button>
    <button type="button" class="raw-v573-modebtn" data-mode="hardware-pilot">Real Bettermaker Pilot</button>
@@ -84,6 +90,11 @@
    const result=await window.RAWNative.remoteV567({kind:"inventory"}).catch(()=>({ok:false,code:"REMOTE_IPC_FAILURE"}));
    if(!result.ok){setNotice(result.code||"Studio inventory unavailable");return;}
    installedMap=new Map(result.devices.map(d=>[d.id,d.originalVst3Installed]));
+   const wes=[installedMap.get("ngBusComp"),installedMap.get("ngTubeComp")];
+   $("rawV573WesStatus").textContent=wes.every(Boolean)?
+     "Both original VST3s installed · physical control still unverified":
+     wes.some(Boolean)?"One original VST3 detected · hardware unverified":
+       "Neither WesAudio original VST3 detected at scanned location";
    render();setNotice("Original VST3 installation scan finished. Hardware connections must be tested separately.");
  }
  $("rawV573Inventory").addEventListener("click",()=>void scanPlugins());
@@ -96,6 +107,14 @@
  function render(){
    if(!state)return;
    const locked=["running","reserved"].includes(state.phase);
+   const current=state.phase==="paused"?"running":state.phase;
+   const order=["setup","reserved","running","ended"];
+   const stageIndex=order.indexOf(current);
+   for(const node of panel.querySelectorAll("[data-stage]")){
+     const i=order.indexOf(node.dataset.stage);
+     node.classList.toggle("current",i===stageIndex);
+     node.classList.toggle("complete",i<stageIndex);
+   }
    const finished=state.phase==="ended";
    const devices=state.catalogue;
    for(const btn of panel.querySelectorAll("[data-mode]")){
