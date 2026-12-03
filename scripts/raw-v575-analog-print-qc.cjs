@@ -53,7 +53,8 @@ function inspectWav(buffer){
    const l=read(pos),r=read(pos+step);
    if(!Number.isFinite(l)||!Number.isFinite(r)){nonfinite++;continue;}
    peak=Math.max(peak,Math.abs(l),Math.abs(r));
-   if(Math.abs(l)>=0.999999||Math.abs(r)>=0.999999)clip++;
+   const fullScale=audioFormat===1?(1-Math.pow(2,1-bitsPerSample)):0.999999;
+   if(Math.abs(l)>=fullScale||Math.abs(r)>=fullScale)clip++;
    sum+=l*l+r*r;sumL+=l*l;sumR+=r*r;sumLR+=l*r;
  }
  const rms=Math.sqrt(sum/(frames*2));
