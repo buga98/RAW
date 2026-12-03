@@ -14,8 +14,8 @@ test("V571 runtime reports remote pilot and platform without exposing secret",()
 });
 test("V571 missing Mac token is a clear local-only setup message, with no dangling IPC",()=>{
  const js=read("raw-v569-embedded-control-room.js");
- assert.match(js,/if\(!r\.remotePilotEnabled\)\{/);
- assert.match(js,/Mac studio connection not configured/);
+ assert.match(js,/if\(!info\.remotePilotEnabled\)\{/);
+ assert.match(js,/Remote Studio not configured/);
  assert.match(js,/rawV569Connect"\)\.disabled=true/);
  assert.match(js,/RAW_V567_TOKEN/);
  assert.match(js,/runtimePlatform==="win32"/);
