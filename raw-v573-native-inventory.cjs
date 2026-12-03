@@ -45,4 +45,25 @@ function scan({root=DEFAULT_ROOT,fsImpl=fs,maxVisited=2000}={}){
    truncated:visited>=maxVisited
  };
 }
-module.exports={DEFAULT_ROOT,IDS,classify,scan};
+function findOriginalVst3(id,{root=DEFAULT_ROOT,fsImpl=fs,maxVisited=2000}={}){
+ if(!IDS.includes(id))return null;
+ const pending=[{dir:root,depth:0}];let visited=0;
+ while(pending.length&&visited<maxVisited){
+   const {dir,depth}=pending.pop();
+   let entries;
+   try{entries=fsImpl.readdirSync(dir,{withFileTypes:true});}catch{continue;}
+   for(const e of entries){
+     if(++visited>maxVisited)break;
+     if(!e.isDirectory()&&!e.isFile())continue;
+     const full=path.join(dir,e.name);
+     if(/\\.vst3$/i.test(e.name)){
+       if((classify(e.name)||classify(dir))===id)return full;
+       continue;
+     }
+     if(e.isDirectory()&&depth<6&&!e.isSymbolicLink())
+       pending.push({dir:full,depth:depth+1});
+   }
+ }
+ return null;
+}
+module.exports={DEFAULT_ROOT,IDS,classify,scan,findOriginalVst3};
