@@ -124,6 +124,13 @@ app.whenReady().then(()=>{
       : "com.raw.remote-studio"
   );
   createWindow();
+  // V5.66: opt-in, local studio-only native VST3 pilot menu. No renderer IPC.
+  if(process.env.RAW_V566_NATIVE_PILOT==="1"){
+    require("./raw-v566-native-pilot.cjs").installElectronPilot({
+      electron:{app,BrowserWindow,Menu:require("electron").Menu,dialog:require("electron").dialog},
+      root:__dirname
+    });
+  }
 });
 app.on("window-all-closed",()=>{if(process.platform!=="darwin")app.quit();});
  // macOS keeps the app in Dock after all windows close. Reopening from Dock
