@@ -1,0 +1,69 @@
+/* RAW V5.66: EXPLICIT Windows studio-only launch pilot for the vendor VST3 GUI.
+ * No renderer IPC, network endpoints, shell commands, hardware parameters or billing.
+ * Only enabled by the local studio operator with RAW_V566_NATIVE_PILOT=1.
+ * Vendor VST3 stays installed in its original path; it is never bundled.
+ */
+"use strict";
+const path = require("node:path");
+const fs = require("node:fs");
+const childProcess = require("node:child_process");
+const HOST_RELATIVE = Object.freeze([".raw-tools","vst3sdk-build","bin","Release","editorhost.exe"]);
+const PLUGIN = "C:\\Program Files\\Common Files\\VST3\\Bettermaker\\MasteringEqualizer.vst3";
+function pilotPaths(root) {
+  return Object.freeze({host:path.join(root,...HOST_RELATIVE),plugin:PLUGIN});
+}
+function isEnabled(env=process.env,platform=process.platform) {
+  return platform==="win32" && env.RAW_TEST_MODE==="1" &&
+    env.RAW_V566_NATIVE_PILOT==="1" && env.RAW_DESKTOP_BETA!=="1";
+}
+function createPilot({root,env=process.env,platform=process.platform,exists=fs.existsSync,spawn=childProcess.spawn}){
+  let active=null;
+  function launch(){
+    if(!isEnabled(env,platform))return {ok:false,code:"LOCAL_WINDOWS_PILOT_DISABLED"};
+    if(active && active.exitCode===null && !active.killed)return {ok:false,code:"HOST_ALREADY_RUNNING"};
+    const {host,plugin}=pilotPaths(root);
+    if(!exists(host))return {ok:false,code:"EDITORHOST_NOT_BUILT",path:host};
+    if(!exists(plugin))return {ok:false,code:"BETTERMAKER_VST3_NOT_INSTALLED"};
+    try{
+      const child=spawn(host,[plugin],{shell:false,windowsHide:false,stdio:"ignore",detached:false});
+      active=child;
+      child.once("error",()=>{if(active===child)active=null;});
+      child.once("exit",()=>{if(active===child)active=null;});
+      return {ok:true,code:"HOST_PROCESS_STARTED_NOT_HARDWARE_VERIFIED",pid:child.pid??null};
+    }catch{
+      active=null;
+      return {ok:false,code:"HOST_SPAWN_FAILED"};
+    }
+  }
+  function stop(){
+    if(!active)return {ok:true,code:"NOT_RUNNING"};
+    try{active.kill();active=null;return {ok:true,code:"STOP_REQUESTED"};}
+    catch{return {ok:false,code:"STOP_FAILED"};}
+  }
+  return Object.freeze({launch,stop,paths:pilotPaths(root)});
+}
+function installElectronPilot({electron,root,env=process.env,platform=process.platform}){
+  if(!isEnabled(env,platform))return false;
+  const {Menu,dialog,BrowserWindow}=electron;
+  const pilot=createPilot({root,env,platform});
+  const template=[
+    {label:"RAW Native VST3 Pilot",submenu:[
+      {label:"Open Original Bettermaker (LOCAL TEST)",click:()=>{
+        const result=pilot.launch();
+        if(!result.ok)dialog.showMessageBoxSync(BrowserWindow.getFocusedWindow()||undefined,{
+          type:"warning",title:"RAW Native Pilot",message:"Cannot start native VST3 host: "+result.code,
+          detail:result.path||"Close Cubase/Cantabile and verify the host and original plugin."
+        });
+      }},
+      {label:"Stop RAW Pilot Host",click:()=>{pilot.stop();}},
+      {type:"separator"},
+      {label:"Quit RAW",role:"quit"}
+    ]},
+    {label:"Edit",submenu:[{role:"undo"},{role:"redo"},{type:"separator"},{role:"cut"},{role:"copy"},{role:"paste"},{role:"selectAll"}]},
+    {label:"View",submenu:[{role:"reload"},{role:"toggleDevTools"},{role:"resetZoom"},{role:"zoomIn"},{role:"zoomOut"}]}
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  electron.app.on("before-quit",()=>pilot.stop());
+  return true;
+}
+module.exports={pilotPaths,isEnabled,createPilot,installElectronPilot};
