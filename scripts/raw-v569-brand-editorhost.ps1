@@ -1,4 +1,4 @@
-# RAW V569 experimental branding and fixed-window sizing for Steinberg EditorHost.
+# RAW V570: original VST3 EditorHost RAW branding, content-fit default and bounded resize.
 # Changes only the native EditorHost top-level HWND: NOT the VST3 plug-in code.
 [CmdletBinding()]
 param([Parameter(Mandatory=$true)][int]$TargetProcessId)
@@ -35,25 +35,46 @@ for($attempt=0;$attempt -lt 100;$attempt++){
     $p.Refresh();$hwnd=$p.MainWindowHandle
     if($hwnd -eq [IntPtr]::Zero){continue}
     [void][RawV569Window]::SetWindowText($hwnd,'RAW - Remote Audio Workstation')
-    # Remove resizable border and maximize button; leave ordinary title and minimize controls.
+    # Keep WS_THICKFRAME + WS_MAXIMIZEBOX so the user can resize normally.
     if([IntPtr]::Size -eq 8){
       $style=[RawV569Window]::GetWindowLongPtr64($hwnd,-16).ToInt64()
-      $newStyle=$style -band (-bnot ([long]0x00040000 -bor [long]0x00010000))
+      $newStyle=$style -bor [long]0x00040000 -bor [long]0x00010000
       [void][RawV569Window]::SetWindowLongPtr64($hwnd,-16,[IntPtr]::new($newStyle))
     }else{
       $style=[RawV569Window]::GetWindowLong32($hwnd,-16)
-      $newStyle=$style -band (-bnot (0x00040000 -bor 0x00010000))
+      $newStyle=$style -bor 0x00040000 -bor 0x00010000
       [void][RawV569Window]::SetWindowLong32($hwnd,-16,$newStyle)
     }
     $rect=[RawV569Window+RECT]::new()
     if(-not [RawV569Window]::GetWindowRect($hwnd,[ref]$rect)){exit 2}
     $screen=[System.Windows.Forms.Screen]::FromHandle($hwnd).WorkingArea
-    # Prefer full usable editor, but never extend beyond the monitor work area.
-    $width=[Math]::Min(1260,[Math]::Max(640,$screen.Width-24))
-    $height=[Math]::Min(880,[Math]::Max(480,$screen.Height-24))
+    # Original Bettermaker editor draws approximately 1250x760 at 100% scale.
+    # Initial host window should fit editor including native border/title bar.
+    $width=[Math]::Min(1272,[Math]::Max(640,$screen.Width-20))
+    $height=[Math]::Min(805,[Math]::Max(480,$screen.Height-20))
     $left=$screen.Left+[Math]::Floor(($screen.Width-$width)/2)
     $top=$screen.Top+[Math]::Floor(($screen.Height-$height)/2)
     [void][RawV569Window]::SetWindowPos($hwnd,[IntPtr]::Zero,$left,$top,$width,$height,0x0024)
+    # This pilot monitors the actual host rectangle to prevent clipping when the
+    # user resizes. A production VST3 host should enforce WM_GETMINMAXINFO in C++.
+    $minimumWidth=[Math]::Min(1272,[Math]::Max(640,$screen.Width-20))
+    $minimumHeight=[Math]::Min(805,[Math]::Max(480,$screen.Height-20))
+    while($true){
+      Start-Sleep -Milliseconds 350
+      $current=Get-Process -Id $TargetProcessId -ErrorAction SilentlyContinue
+      if(-not $current){exit 0}
+      $current.Refresh()
+      if($current.MainWindowHandle -ne $hwnd){exit 0}
+      $currentRect=[RawV569Window+RECT]::new()
+      if(-not [RawV569Window]::GetWindowRect($hwnd,[ref]$currentRect)){exit 0}
+      $actualWidth=$currentRect.Right-$currentRect.Left
+      $actualHeight=$currentRect.Bottom-$currentRect.Top
+      if($actualWidth -lt $minimumWidth -or $actualHeight -lt $minimumHeight){
+        $clampedWidth=[Math]::Max($minimumWidth,$actualWidth)
+        $clampedHeight=[Math]::Max($minimumHeight,$actualHeight)
+        [void][RawV569Window]::SetWindowPos($hwnd,[IntPtr]::Zero,0,0,$clampedWidth,$clampedHeight,0x0026)
+      }
+    }
     exit 0
   }
   Start-Sleep -Milliseconds 150
