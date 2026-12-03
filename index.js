@@ -45,6 +45,7 @@ function createWindow(){
 ipcMain.handle("raw-runtime-info",event=>({
   testMode:TEST_MODE&&isLocalAppUrl(event.sender.getURL()),
   localApp:isLocalAppUrl(event.sender.getURL()),
+  runtimePlatform:process.platform,
   remotePilotEnabled: TEST_MODE && process.env.RAW_V567_REMOTE_PILOT==="1" &&
     process.env.RAW_DESKTOP_BETA!=="1" && /^[A-Za-z0-9_-]{32,256}$/.test(process.env.RAW_V567_TOKEN||"")
 }));
