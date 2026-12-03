@@ -8,6 +8,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class RawV569Window {
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
   [StructLayout(LayoutKind.Sequential)] public struct RECT {
     public int Left,Top,Right,Bottom;
   }
@@ -25,6 +26,9 @@ public static class RawV569Window {
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int width,int height,uint flags);
 }
 '@
+# -4 = PER_MONITOR_AWARE_V2. Prevent virtualized 125% Windows scaling from
+# turning a 1310px window request into a ~1638px oversized black host.
+[void][RawV569Window]::SetProcessDpiAwarenessContext([IntPtr]::new(-4))
 for($attempt=0;$attempt -lt 100;$attempt++){
   $p=Get-Process -Id $TargetProcessId -ErrorAction SilentlyContinue
   if(-not $p){exit 1}
