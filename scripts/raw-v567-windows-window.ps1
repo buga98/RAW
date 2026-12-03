@@ -27,7 +27,7 @@ $window=Get-Process -Name 'editorhost' -ErrorAction SilentlyContinue |
  Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and [RawV567Win32]::IsWindowVisible($_.MainWindowHandle) } |
  Select-Object -First 1
 if(-not $window){throw 'EDITORHOST_WINDOW_NOT_FOUND: open V566 Bettermaker on the Windows desktop first'}
-$rect=New-Object RawV567Win32+RECT
+$rect=[RawV567Win32+RECT]::new()
 if(-not [RawV567Win32]::GetWindowRect($window.MainWindowHandle,[ref]$rect)){
  throw 'GET_WINDOW_RECT_FAILED'
 }
@@ -36,11 +36,11 @@ if($width -lt 200 -or $height -lt 150 -or $width -gt 3000 -or $height -gt 2200){
  throw 'INVALID_EDITOR_WINDOW_SIZE'
 }
 if($Action -eq 'frame'){
-  $bitmap=New-Object System.Drawing.Bitmap($width,$height)
+  $bitmap=[System.Drawing.Bitmap]::new($width,$height)
   try {
     $graphics=[System.Drawing.Graphics]::FromImage($bitmap)
     try{
-      $graphics.CopyFromScreen($rect.Left,$rect.Top,0,0,(New-Object System.Drawing.Size($width,$height)))
+      $graphics.CopyFromScreen($rect.Left,$rect.Top,0,0,([System.Drawing.Size]::new($width,$height)))
     }finally{$graphics.Dispose()}
     $stream=New-Object System.IO.MemoryStream
     try {
