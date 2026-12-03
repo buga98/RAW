@@ -28,3 +28,13 @@
 #rawV569NativePanel #rawV569Image[hidden]{display:none}
 #rawV569NativePanel #rawV569Empty{padding:60px 12px}
 #rawV569NativePanel .raw-v569-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px}
+
+/* RAW V572 Focus Studio: expanded embedded hardware editor — not a desktop window */
+body.raw-v572-body-focus{overflow:hidden}
+#rawV569NativePanel.raw-v572-focus-mode{position:fixed;inset:10px;z-index:20000;
+  margin:0;padding:16px;box-shadow:0 12px 90px rgba(0,0,0,.8);
+  display:flex;flex-direction:column;min-width:0;max-height:calc(100vh - 20px)}
+#rawV569NativePanel.raw-v572-focus-mode .raw-v569-canvas{flex:1;min-height:0;max-height:none;overflow:auto}
+#rawV569NativePanel.raw-v572-focus-mode .raw-v569-toolbar{flex-shrink:0}
+#rawV569NativePanel.raw-v572-focus-mode .raw-v572-controlbar{flex-shrink:0}
+#rawV569NativePanel.raw-v572-focus-mode .raw-v569-foot{flex-shrink:0}
