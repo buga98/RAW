@@ -12,6 +12,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class RawV579FloatingEditor {
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
   [StructLayout(LayoutKind.Sequential)] public struct RECT {
     public int Left,Top,Right,Bottom;
   }
@@ -25,6 +26,8 @@ public static class RawV579FloatingEditor {
   public static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int width,int height,uint flags);
 }
 '@
+# Match native Windows pixel coordinates on 125%/150% scaled desktops.
+[void][RawV579FloatingEditor]::SetProcessDpiAwarenessContext([IntPtr]::new(-4))
 $titles=@{
  bettermaker='Bettermaker Mastering Equalizer'
  ngBusComp='WesAudio ngBusComp'
