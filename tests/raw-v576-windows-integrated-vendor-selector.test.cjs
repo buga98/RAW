@@ -22,7 +22,7 @@ test("V576 Windows studio has original VST3 selection UI INSIDE RAW, never fakes
  const preload=read("preload.js");
  for(const id of ["rawV576Selector","rawV576NativeMessage","rawV576Stop","bettermaker","ngBusComp","ngTubeComp"])
    assert.ok(js.includes(id),id);
- assert.match(js,/nativeCommand\("launch",id\)/);
+ assert.match(js,/nativeCommand\("switch",id\)/);
  assert.match(js,/original VST3/i);
  assert.match(js,/info\.localStudioNativeEnabled/);
  assert.match(css,/\.raw-v576-selector/);
