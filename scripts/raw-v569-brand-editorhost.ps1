@@ -113,6 +113,7 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   # restore again after placing. Resolve vendor startup resize once more
   # before reporting readiness, so the final geometry is truly centered.
   [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,5) # SW_SHOW (not SW_RESTORE)
+  # 0x0034 = SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
   for($settle=0;$settle -lt 3;$settle++){
     if(-not [RawV579FloatingEditor]::SetWindowPos(
        $hwnd,[IntPtr]::Zero,$left,$top,$targetWidth,$targetHeight,0x0034)){
