@@ -132,7 +132,7 @@
      const head=document.createElement("span");head.className="raw-v573-device-head";
      const tag=document.createElement("b");tag.textContent=d.deviceClass;
      const status=document.createElement("small");
-     status.textContent=d.hardware==="verified-pilot"?"CONTROL VERIFIED":"INTEGRATION PENDING";
+     status.textContent=d.hardware==="verified-pilot"?"GUI PILOT":"INTEGRATION PENDING";
      status.className=d.hardware==="verified-pilot"?"raw-v573-verified":"raw-v573-pending";
      head.append(tag,status);
      const title=document.createElement("strong");title.textContent=d.name;
