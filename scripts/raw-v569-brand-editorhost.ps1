@@ -104,12 +104,18 @@ for($attempt=0;$attempt -lt 100;$attempt++){
     [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9) # SW_RESTORE
     Start-Sleep -Milliseconds 120
   }
-  # SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
-  if(-not [RawV579FloatingEditor]::SetWindowPos(
-     $hwnd,[IntPtr]::Zero,$left,$top,$targetWidth,$targetHeight,0x0034)){
-    throw 'EDITORHOST_SET_WINDOW_POS_FAILED'
+  # V584: the FINAL SW_RESTORE in V583 reset WesAudio to its saved
+  # upper-left WINDOWPLACEMENT after the centered SetWindowPos. Never
+  # restore again after placing. Resolve vendor startup resize once more
+  # before reporting readiness, so the final geometry is truly centered.
+  [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,5) # SW_SHOW (not SW_RESTORE)
+  for($settle=0;$settle -lt 3;$settle++){
+    if(-not [RawV579FloatingEditor]::SetWindowPos(
+       $hwnd,[IntPtr]::Zero,$left,$top,$targetWidth,$targetHeight,0x0034)){
+      throw 'EDITORHOST_SET_WINDOW_POS_FAILED'
+    }
+    Start-Sleep -Milliseconds 180
   }
-  [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9)
   # Best effort: Windows foreground focus protection may refuse this request.
   [void][RawV579FloatingEditor]::SetForegroundWindow($hwnd)
   [Console]::Out.WriteLine('RAW_EDITOR_READY')
