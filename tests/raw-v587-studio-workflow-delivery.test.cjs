@@ -72,3 +72,33 @@ test("V587 workflow hooks real timeline but never unlocks fake processed master"
  assert.match(ui,/studioV573\("status"\)/);
  assert.match(ui,/info\?\.testMode!==true/);
 });
+
+test("V587 local HTTP transport streams verified mock WAV once, without trusting user paths",async()=>{
+ const http=require("node:http");
+ const f=fixture();
+ const r=createDeliveryRegistry({root:f.root});
+ let server;
+ try{
+  const ticket=await r.publish({manifest:f.manifest,fileName:f.manifest.filename,authorizedStudioWorker:true});
+  const handler=createMasterDownloadHandler({registry:r,
+   verifyIdentity:async authorization=>{
+    if(authorization!=="Bearer verified_test_identity")throw Error("UNAUTHORIZED");
+    return {uid};
+   }});
+  server=http.createServer((req,res)=>{void handler(req,res)});
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  const port=server.address().port;
+  const url="http://127.0.0.1:"+port+"/api/v587/masters/"+sessionId;
+  const headers={authorization:"Bearer verified_test_identity","x-raw-download-ticket":ticket.ticket};
+  const response=await fetch(url,{headers});
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("content-type"),"audio/wav");
+  assert.equal(response.headers.get("x-raw-sha256"),f.manifest.sha256);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()),f.contents);
+  const retry=await fetch(url,{headers});
+  assert.equal(retry.status,404);
+ }finally{
+  if(server)await new Promise(resolve=>server.close(resolve));
+  f.cleanup();
+ }
+});
