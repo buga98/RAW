@@ -59,6 +59,20 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
     try{active.kill();active=null;selectedDevice=null;return {ok:true,code:"STOP_REQUESTED"};}
     catch{return {ok:false,code:"STOP_FAILED"};}
   }
+  function focusActive(){
+    if(!active||active.exitCode!==null||active.killed||!active.pid)
+      return {ok:false,code:"NO_ACTIVE_NATIVE_EDITOR"};
+    const script=path.join(root,"scripts","raw-v579-focus-editorhost.ps1");
+    if(!exists(script))return {ok:false,code:"FOCUS_SCRIPT_UNAVAILABLE"};
+    try{
+      const helper=spawn("powershell.exe",[
+        "-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass",
+        "-File",script,"-TargetProcessId",String(active.pid)
+      ],{shell:false,windowsHide:true,stdio:"ignore",detached:false});
+      helper.on("error",()=>{});
+      return {ok:true,code:"FOCUS_REQUESTED_NOT_GUARANTEED",deviceId:selectedDevice};
+    }catch{return {ok:false,code:"FOCUS_UNAVAILABLE"};}
+  }
   // Atomic local switch: do not confuse old and new EditorHost capture windows.
   // Never starts a second native editor before the previous process has exited.
   let switching=null;
@@ -67,8 +81,10 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
       return {ok:false,code:"DEVICE_NOT_ALLOWED"};
     if(switching)return {ok:false,code:"PLUGIN_SWITCH_IN_PROGRESS"};
     const run=async()=>{
-      if(active&&active.exitCode===null&&!active.killed&&selectedDevice===id)
+      if(active&&active.exitCode===null&&!active.killed&&selectedDevice===id){
+        focusActive();
         return {ok:true,code:"HOST_ALREADY_SELECTED",deviceId:id};
+      }
       const previous=active;
       if(previous&&previous.exitCode===null&&!previous.killed){
         const exited=new Promise(resolve=>{
@@ -93,7 +109,7 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
   }
   const launch=()=>launchDevice("bettermaker");
   function status(){return {ok:true,deviceId:active&&active.exitCode===null&&!active.killed?selectedDevice:null};}
-  return Object.freeze({launch,launchDevice,switchDevice,stop,status,paths:pilotPaths(root)});
+  return Object.freeze({launch,launchDevice,switchDevice,focusActive,stop,status,paths:pilotPaths(root)});
 }
 function installElectronPilot({electron,root,env=process.env,platform=process.platform}){
   if(!isEnabled(env,platform))return false;
@@ -109,6 +125,7 @@ function installElectronPilot({electron,root,env=process.env,platform=process.pl
       if(!owner||owner.isDestroyed()||owner.webContents!==event.sender||source!==rawIndex)
         return {ok:false,code:"UNTRUSTED_RENDERER"};
       if(command==="status")return pilot.status();
+      if(command==="focus")return pilot.focusActive();
       if(command==="switch")return pilot.switchDevice(deviceId);
       if(command==="stop")return pilot.stop();
       if(command==="launch"){
