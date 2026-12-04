@@ -80,7 +80,11 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   $top=$screen.Top+[Math]::Max(0,[Math]::Floor(($screen.Height-$targetHeight)/2))
   # Do not restore an inaccessible window after disconnecting an external
   # monitor. Require an 80px visible grab area on an attached display.
-  if($null -ne $saved -and $null -ne $saved.left -and $null -ne $saved.top){
+  # V584: the default is ALWAYS centered on opening. Old V580 saved
+  # locations are preserved but restored only with an explicit opt-in.
+  # This prevents earlier upper-left locations from overriding centering.
+  if($env:RAW_V584_RESTORE_WINDOW_POS -eq '1' -and
+     $null -ne $saved -and $null -ne $saved.left -and $null -ne $saved.top){
     try{
       $x=[int]$saved.left; $y=[int]$saved.top
       $visible=$false
@@ -104,12 +108,19 @@ for($attempt=0;$attempt -lt 100;$attempt++){
     [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9) # SW_RESTORE
     Start-Sleep -Milliseconds 120
   }
-  # SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
-  if(-not [RawV579FloatingEditor]::SetWindowPos(
-     $hwnd,[IntPtr]::Zero,$left,$top,$targetWidth,$targetHeight,0x0034)){
-    throw 'EDITORHOST_SET_WINDOW_POS_FAILED'
+  # V584: the FINAL SW_RESTORE in V583 reset WesAudio to its saved
+  # upper-left WINDOWPLACEMENT after the centered SetWindowPos. Never
+  # restore again after placing. Resolve vendor startup resize once more
+  # before reporting readiness, so the final geometry is truly centered.
+  [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,5) # SW_SHOW (not SW_RESTORE)
+  # 0x0034 = SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
+  for($settle=0;$settle -lt 3;$settle++){
+    if(-not [RawV579FloatingEditor]::SetWindowPos(
+       $hwnd,[IntPtr]::Zero,$left,$top,$targetWidth,$targetHeight,0x0034)){
+      throw 'EDITORHOST_SET_WINDOW_POS_FAILED'
+    }
+    Start-Sleep -Milliseconds 180
   }
-  [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9)
   # Best effort: Windows foreground focus protection may refuse this request.
   [void][RawV579FloatingEditor]::SetForegroundWindow($hwnd)
   [Console]::Out.WriteLine('RAW_EDITOR_READY')

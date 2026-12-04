@@ -132,7 +132,9 @@ function installElectronPilot({electron,root,env=process.env,platform=process.pl
   // operating-system processes can be supplied from a renderer.
   if(ipcMain){
     const rawIndex=pathToLocalRawIndex(root);
-    ipcMain.handle("raw-v576-studio-device",(event,command,deviceId)=>{
+    const {withNativeOpeningCover}=require("./raw-v584-opening-cover.cjs");
+    const overlayElectron={BrowserWindow,screen:require("electron").screen};
+    ipcMain.handle("raw-v576-studio-device",async(event,command,deviceId)=>{
       const owner=BrowserWindow.fromWebContents(event.sender);
       const source=event.sender.getURL().split(/[?#]/)[0];
       if(!owner||owner.isDestroyed()||owner.webContents!==event.sender||source!==rawIndex)
@@ -145,12 +147,22 @@ function installElectronPilot({electron,root,env=process.env,platform=process.pl
       }
       if(command==="status")return pilot.status();
       if(command==="focus")return pilot.focusActive();
-      if(command==="switch")return pilot.switchDevice(deviceId);
+      if(command==="switch"){
+        if(!["bettermaker","ngBusComp","ngTubeComp"].includes(deviceId))
+          return {ok:false,code:"DEVICE_NOT_ALLOWED"};
+        return withNativeOpeningCover({
+          electron:overlayElectron,root,owner,pilot,deviceId,
+          run:()=>pilot.switchDevice(deviceId)
+        });
+      }
       if(command==="stop")return pilot.stop();
       if(command==="launch"){
         if(!["bettermaker","ngBusComp","ngTubeComp"].includes(deviceId))
           return {ok:false,code:"DEVICE_NOT_ALLOWED"};
-        return pilot.launchDevice(deviceId);
+        return withNativeOpeningCover({
+          electron:overlayElectron,root,owner,pilot,deviceId,
+          run:()=>pilot.launchDevice(deviceId)
+        });
       }
       return {ok:false,code:"INVALID_COMMAND"};
     });
