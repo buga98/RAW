@@ -81,3 +81,24 @@ body.raw-v572-body-focus{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   #rawV569NativePanel.raw-v581-loading .raw-v576-message::before{animation:none}
 }
+
+/* RAW V583: clear loading state in the MAIN RAW application window.
+   Native vendor editor still owns its separate Win32 top-level HWND. */
+#rawV583OpeningOverlay[hidden]{display:none!important}
+#rawV583OpeningOverlay{position:fixed;inset:0;z-index:21000;display:flex;
+  align-items:center;justify-content:center;padding:24px;
+  background:rgba(2,8,17,.76);backdrop-filter:blur(8px)}
+#rawV583OpeningOverlay .raw-v583-opening-card{width:min(440px,100%);display:flex;
+  flex-direction:column;align-items:center;text-align:center;gap:14px;
+  padding:35px 28px;border:1px solid rgba(93,201,187,.42);border-radius:18px;
+  background:linear-gradient(145deg,#102334,#071422);
+  box-shadow:0 28px 80px rgba(0,0,0,.7);color:#eaf6ff}
+#rawV583OpeningOverlay .raw-v583-spinner{display:block;width:52px;height:52px;
+  border:4px solid rgba(98,209,196,.2);border-top-color:#6bf2ce;
+  border-radius:50%;animation:raw-v581-spin .75s linear infinite}
+#rawV583OpeningOverlay strong{font-size:19px;line-height:1.35}
+#rawV583OpeningOverlay #rawV583OpeningDetail{font-size:13px;color:#afd1d9}
+#rawV583OpeningOverlay small{font-size:10px;letter-spacing:.13em;color:#82a7b3}
+@media(prefers-reduced-motion:reduce){
+  #rawV583OpeningOverlay .raw-v583-spinner{animation:none}
+}

@@ -1,7 +1,7 @@
-# RAW V582: reliable original vendor editor sizing and window layout.
+# RAW V583: unified vendor editor sizing and window layout.
 # Important: EditorHost starts VISIBLE (known-working startup); do not hide vendor UI.
-# Preserve native VST3 editor scale and window size. Do not imitate vendor UI.
-# Do not force Bettermaker dimensions on WesAudio ngBusComp/ngTubeComp.
+# Preserve original VST3 editor controls; adjust only the native host window.
+# All three vendor editors receive a monitor-clamped minimum outer size.
 [CmdletBinding()]
 param(
  [Parameter(Mandatory=$true)][ValidateRange(1,2147483647)][int]$TargetProcessId,
@@ -54,16 +54,15 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   $screen=[System.Windows.Forms.Screen]::FromHandle($hwnd).WorkingArea
   $width=[Math]::Max(1,$rect.Right-$rect.Left)
   $height=[Math]::Max(1,$rect.Bottom-$rect.Top)
-  # V582: Bettermaker needs a larger outer HWND for its lower controls.
+  # V583: use the same larger outer HWND for all three vendor editors.
   # This is not a vendor GUI zoom; constrain to physical monitor work area.
   $targetWidth=$width
   $targetHeight=$height
-  if($DeviceId -eq 'bettermaker'){
-    $targetWidth=[Math]::Min([Math]::Max($width,1250),[Math]::Max(1,$screen.Width-24))
-    $targetHeight=[Math]::Min([Math]::Max($height,840),[Math]::Max(1,$screen.Height-24))
-  }
+  # Same display target for Bettermaker, ngBusComp and ngTubeComp.
+  $targetWidth=[Math]::Min([Math]::Max($width,1250),[Math]::Max(1,$screen.Width-24))
+  $targetHeight=[Math]::Min([Math]::Max($height,840),[Math]::Max(1,$screen.Height-24))
   # V580: restore ONLY the previous coordinates of this allowlisted vendor
-  # editor. Window dimensions always belong to the original VST3 vendor.
+  # editor. Window dimensions are chosen above based on the monitor.
   # One file per device avoids inter-process updates clobbering other devices.
   $layoutDir=Join-Path $env:LOCALAPPDATA 'RAW\\plugin-windows'
   $layoutFile=Join-Path $layoutDir ($DeviceId+'.json')
@@ -95,13 +94,19 @@ for($attempt=0;$attempt -lt 100;$attempt++){
       if($visible){$left=$x;$top=$y}
     }catch{}
   }
-  # The host was launched visible (V579 known-working). Move/resize the window
-  # WITHOUT hiding it, so helper errors cannot strand an invisible editor.
-  # SWP_NOZORDER | SWP_NOACTIVATE; add SWP_NOSIZE for WesAudio.
-  $flags=0x0014
-  if($DeviceId -ne 'bettermaker'){$flags=0x0015}
+  # V583: WesAudio original editors may leave their small initial
+  # host canvas uninitialized until a maximize action. Reproduce that
+  # user-confirmed action automatically, then return to a centered
+  # 1250x840-style floating window. Do not hide the process (V581 regression).
+  if($DeviceId -ne 'bettermaker'){
+    [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,3) # SW_MAXIMIZE
+    Start-Sleep -Milliseconds 250
+    [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9) # SW_RESTORE
+    Start-Sleep -Milliseconds 120
+  }
+  # SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
   if(-not [RawV579FloatingEditor]::SetWindowPos(
-     $hwnd,[IntPtr]::Zero,$left,$top,$targetWidth,$targetHeight,$flags)){
+     $hwnd,[IntPtr]::Zero,$left,$top,$targetWidth,$targetHeight,0x0034)){
     throw 'EDITORHOST_SET_WINDOW_POS_FAILED'
   }
   [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9)

@@ -13,11 +13,11 @@ test("V580 floating editor remembers separate layouts per device in local user p
   assert.match(ps,/Set-Content -LiteralPath \$temp/);
   assert.match(ps,/Move-Item -LiteralPath \$temp/);
 });
-test("V580 layout remains monitor-aware and leaves vendor sizing to the V581 device rule",()=>{
+test("V583 layout remains monitor-aware and enables unified vendor sizing",()=>{
   assert.match(ps,/Screen\]::AllScreens/);
   assert.match(ps,/\$visible/);
   assert.match(ps,/if\(\$visible\)\{\$left=\$x;\$top=\$y\}/);
-  assert.match(ps,/SWP_NOSIZE/);
+  assert.match(ps,/SWP_FRAMECHANGED/);
   assert.doesNotMatch(ps,/\$clampedWidth|\$clampedHeight|SetWindowPos\([^\n]*\$width/);
 });
 test("V580 layout watcher belongs to original process and fails safely",()=>{

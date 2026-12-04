@@ -43,8 +43,11 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
             "-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass",
             "-File",brandingScript,"-TargetProcessId",String(child.pid),"-DeviceId",deviceId
           ],{shell:false,windowsHide:true,stdio:["ignore","pipe","pipe"],detached:false});
+          // PowerShell stdout may split the readiness marker across chunks.
+          let readinessBuffer="";
           branding.stdout?.on("data",chunk=>{
-            if(active===child&&String(chunk).includes("RAW_EDITOR_READY"))editorReady=true;
+            readinessBuffer=(readinessBuffer+String(chunk)).slice(-128);
+            if(active===child&&readinessBuffer.includes("RAW_EDITOR_READY"))editorReady=true;
           });
           let stderr="";
           branding.stderr?.on("data",chunk=>{stderr=(stderr+String(chunk)).slice(-1600);});

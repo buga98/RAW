@@ -22,12 +22,12 @@ test("V579 Windows original VST3 is separate floating editor; Mac remote still h
  assert.match(css,/#rawV569Image|\.raw-v569-canvas/);
  assert.match(js,/if\(windowsStudio\)\{/);
 });
-test("V579 vendor windows preserve native size and position inside Windows work area",()=>{
+test("V583 vendor windows use monitored common size and position inside Windows work area",()=>{
  const ps=read("scripts/raw-v569-brand-editorhost.ps1");
  const native=read("raw-v566-native-pilot.cjs");
  assert.match(ps,/ValidateSet\('bettermaker','ngBusComp','ngTubeComp'\)/);
  assert.match(ps,/Screen\]::FromHandle\(\$hwnd\)\.WorkingArea/);
- assert.match(ps,/SWP_NOSIZE/);
+ assert.match(ps,/SWP_FRAMECHANGED/);
  assert.doesNotMatch(ps,/\$minimumWidth|\$minimumHeight|\$clampedWidth|\$clampedHeight/);
  assert.match(native,/"-DeviceId",deviceId/);
  assert.match(native,/focusActive/);
