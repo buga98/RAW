@@ -119,6 +119,9 @@
    openingStage("Loading "+deviceLabels[id],"Starting original vendor VST3…");
    nativeNotice("Loading original "+deviceLabels[id]+" VST3 editor…");
    try{
+     // Let the overlay paint before the external Win32 VST3 host steals focus.
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     await new Promise(resolve=>setTimeout(resolve,140));
      const r=await nativeCommand("switch",id);
      if(!r.ok){
        nativeNotice((r.code||"VST3_UNAVAILABLE")+
