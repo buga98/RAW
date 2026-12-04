@@ -60,3 +60,12 @@ test("V579 native hardware workspace hides simulated rack unless explicitly requ
  assert.match(css,/#plugin\.raw-v579-native-layout #pluginHost\{display:none!important\}/);
  assert.match(css,/\.raw-v579-show-virtual #pluginHost\{display:block!important\}/);
 });
+
+test("V579 Windows scans its own original VST3 installations without the Mac HTTP server",()=>{
+ const pilot=read("raw-v566-native-pilot.cjs");
+ const flow=read("raw-v573-studio-flow.js");
+ assert.match(pilot,/if\(command==="inventory"\)/);
+ assert.match(pilot,/raw-v573-native-inventory\.cjs/);
+ assert.match(flow,/nativeStudioV576\("inventory"\)/);
+ assert.match(flow,/remoteV567\(\{kind:"inventory"\}\)/);
+});
