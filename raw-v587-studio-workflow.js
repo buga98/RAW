@@ -36,8 +36,8 @@
  window.addEventListener("raw-source-region-change",event=>updateRegion(event.detail||{}));
  $("rawV587Timeline").addEventListener("click",()=>{
   const dock=document.getElementById("rawAudioDock");
-  if(!dock){$("rawV587Note").textContent="Load an audio file and open the Control Room first.";return;}
-  if(typeof window.toggleRawAudioDock==="function"&&dock.classList.contains("collapsed"))
+  if(!dock){$("rawV587Note").textContent="The timeline is not ready; reopen Control Room.";return;}
+  if(typeof window.toggleRawAudioDock==="function"&&dock.classList.contains("minimized"))
    window.toggleRawAudioDock();
   dock.scrollIntoView({behavior:"smooth",block:"nearest"});
  });
