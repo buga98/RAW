@@ -97,10 +97,11 @@
        return;
      }
      setDeviceTitle(id);
-     nativeNotice("Original "+deviceLabels[id]+" selected · loading live studio image.");
-     // No second Connect click: request frames as the native host becomes visible.
-     await connect();
-     section.scrollIntoView({behavior:"smooth",block:"start"});
+     // Windows: keep the ORIGINAL VST3 in its own professional floating window.
+     // No duplicate JPEG renderer/pointer bridge locally. Remote Mac still
+     // receives the existing protected original window transport.
+     nativeNotice("Original "+deviceLabels[id]+" opened as a separate studio window. Return to RAW to select another device.");
+     say("Floating VST3 · "+deviceLabels[id]);
    }finally{
      switchingDevice=false;
      for(const btn of nativeGroup.querySelectorAll("button"))btn.disabled=false;
@@ -240,15 +241,21 @@
      windowsStudio=info.runtimePlatform==="win32"&&info.localStudioNativeEnabled;
      window.rawV578LocalStudio=windowsStudio;
      nativeGroup.hidden=!windowsStudio;
-     if(info.runtimePlatform==="win32"&&!info.remotePilotEnabled)return;
+     section.classList.toggle("raw-v579-floating-mode",windowsStudio);
+     // A local Windows native editor does NOT need the remote JPEG service.
+     if(info.runtimePlatform==="win32"&&!info.remotePilotEnabled&&!windowsStudio)return;
      if(windowsStudio){
        const r=await nativeCommand("status");
        setDeviceTitle(r.deviceId);
        nativeNotice(r.deviceId?
-         "Studio native editor running: "+r.deviceId+" · click Connect Studio to view it here":
-         "Select an original VST3 processor to launch it on this Windows PC.");
+         "Original "+(deviceLabels[r.deviceId]||r.deviceId)+" is open in its own floating window.":
+         "Select Bettermaker, ngBusComp or ngTubeComp to open its original floating VST3 editor.");
      }
      section.hidden=false;
+     if(windowsStudio){
+       say("Original VST3 editors open in separate floating Windows windows");
+       return;
+     }
      if(!info.remotePilotEnabled){
        say("Remote Studio not configured");
        empty.textContent="Launch RAW with RAW_V567_REMOTE_PILOT=1 and a private RAW_V567_TOKEN in the same Mac Terminal. Existing SSH tunnel stays on port 7099.";
@@ -257,10 +264,6 @@
      }
      const s=await call({kind:"status"});
      say(s.ok?"Studio ready · click Connect":"Studio offline · check SSH tunnel");
-     if(windowsStudio){
-       const current=await nativeCommand("status");
-       if(current.ok&&current.deviceId&&s.ok)void connect();
-     }
    }catch{say("Studio setup unavailable");}
  }
  void enable();
