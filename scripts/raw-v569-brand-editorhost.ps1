@@ -17,6 +17,8 @@ public static class RawV579FloatingEditor {
   }
   [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
   public static extern bool SetWindowText(IntPtr hwnd,string text);
+  [DllImport("user32.dll",SetLastError=true)] public static extern bool ShowWindowAsync(IntPtr hwnd,int cmd);
+  [DllImport("user32.dll",SetLastError=true)] public static extern bool SetForegroundWindow(IntPtr hwnd);
   [DllImport("user32.dll",SetLastError=true)]
   public static extern bool GetWindowRect(IntPtr hwnd,out RECT rect);
   [DllImport("user32.dll",SetLastError=true)]
@@ -55,8 +57,11 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   $left=$screen.Left+[Math]::Max(0,[Math]::Floor(($screen.Width-$width)/2))
   $top=$screen.Top+[Math]::Max(0,[Math]::Floor(($screen.Height-$height)/2))
   # SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW
+  [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9)
   [void][RawV579FloatingEditor]::SetWindowPos(
      $hwnd,[IntPtr]::Zero,$left,$top,0,0,0x0055)
+  # Best effort: Windows foreground focus protection may refuse this request.
+  [void][RawV579FloatingEditor]::SetForegroundWindow($hwnd)
   exit 0
 }
 throw 'EDITORHOST_WINDOW_TIMEOUT'
