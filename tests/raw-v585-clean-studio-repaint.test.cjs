@@ -30,9 +30,16 @@ test("V585 disposes temporary native cover immediately on success",async()=>{
  const owner=new EventEmitter();
  owner.getBounds=()=>({x:0,y:0,width:1400,height:900});
  owner.isDestroyed=()=>false;
+ // Initially no editor is running. The vendor window becomes ready
+ // only after it has launched, so the cover must show before the process.
+ let editorReady=false;
  const response=await withNativeOpeningCover({electron,root:"C:\\RAW",owner,platform:"win32",
-  pilot:{status:()=>({ok:true,deviceId:"bettermaker",editorReady:true})},
-  deviceId:"bettermaker",run:async()=>{actions.push("plugin");return {ok:true};}
+  pilot:{status:()=>({ok:true,deviceId:editorReady?"bettermaker":null,editorReady})},
+  deviceId:"bettermaker",run:async()=>{
+   actions.push("plugin");
+   editorReady=true;
+   return {ok:true};
+  }
  });
  assert.equal(response.ok,true);
  assert.deepEqual(actions,["load","show","plugin","destroy"]);
