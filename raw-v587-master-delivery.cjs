@@ -37,13 +37,21 @@ function createDeliveryRegistry({root,clock=()=>Date.now(),ttlMs=5*60*1000}={}){
  const base=fs.realpathSync(root);
  const records=new Map();
  function fullPath(name){return path.join(base,name);}
+ // Canonicalize both paths through the SAME realpath implementation.
+ // On Windows sync/async native paths may differ in namespace prefix or case.
+ async function withinRoot(real){
+  const canonicalRoot=await fs.promises.realpath(base);
+  const normalize=p=>process.platform==="win32"
+   ?path.normalize(p).toLowerCase():path.normalize(p);
+  return normalize(path.dirname(real))===normalize(canonicalRoot);
+ }
  async function publish({manifest,fileName,authorizedStudioWorker=false}={}){
   if(authorizedStudioWorker!==true)reject("WORKER_ATTESTATION_REQUIRED");
   const m=safeManifest(manifest);
   if(fileName!==m.filename)reject("DELIVERY_FILENAME_MISMATCH");
   const file=fullPath(m.filename);
   const real=await fs.promises.realpath(file).catch(()=>reject("MASTER_FILE_MISSING"));
-  if(path.dirname(real)!==base)reject("DELIVERY_OUTSIDE_ROOT");
+  if(!(await withinRoot(real)))reject("DELIVERY_OUTSIDE_ROOT");
   const stat=await fs.promises.stat(real);
   if(!stat.isFile()||stat.size!==m.bytes)reject("MASTER_SIZE_MISMATCH");
   if((await sha256File(real))!==m.sha256)reject("MASTER_HASH_MISMATCH");
@@ -63,7 +71,7 @@ function createDeliveryRegistry({root,clock=()=>Date.now(),ttlMs=5*60*1000}={}){
   // One-time claim prevents reusing credentials for multiple downloads.
   records.delete(ticket);
   const real=await fs.promises.realpath(record.file).catch(()=>reject("MASTER_FILE_MISSING"));
-  if(real!==record.file||path.dirname(real)!==base)reject("MASTER_FILE_CHANGED");
+  if(real!==record.file||!(await withinRoot(real)))reject("MASTER_FILE_CHANGED");
   const stat=await fs.promises.stat(real);
   if(!stat.isFile()||stat.size!==record.manifest.bytes||
      (await sha256File(real))!==record.manifest.sha256)reject("MASTER_CHANGED");
