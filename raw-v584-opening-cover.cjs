@@ -10,7 +10,15 @@ function createNativeOpeningCover({electron,root,owner,platform=process.platform
  const {BrowserWindow,screen}=electron;
  const close=()=>{
    for(const w of windows.splice(0)){
-     try{if(!w.isDestroyed())w.close();}catch{}
+     // The cover has no unsaved state or user navigation. Destroy it
+     // immediately after native HWND readiness; graceful .close() can leave
+     // an Electron/DWM compositor frame over the original plugin until moved.
+     try{
+       if(!w.isDestroyed()){
+         if(typeof w.destroy==="function")w.destroy();
+         else w.close(); // injectable fake-window test fallback
+       }
+     }catch{}
    }
  };
  async function show(){
