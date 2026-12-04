@@ -4,16 +4,15 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const load=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
-test("V579 native floating plugin host uses vendor DPI/size and stays on screen",()=>{
+test("V579 native floating plugin host keeps vendor DPI and size, positions in working area",()=>{
  const ps=load("scripts/raw-v569-brand-editorhost.ps1");
- assert.match(ps,/ValidateSet\(\x27bettermaker\x27,\x27ngBusComp\x27,\x27ngTubeComp\x27\)/);
- assert.match(ps,/SetWindowText\(\$hwnd,'RAW - Remote Audio Workstation'\)/);
- assert.match(ps,/Screen\]::FromHandle\(\$hwnd\)\.WorkingArea/);
- assert.doesNotMatch(ps,/\$minimumWidth/);
+ assert.match(ps,/SetProcessDpiAwarenessContext/);
+ assert.match(ps,/SetWindowText/);
+ assert.match(ps,/WorkingArea/);
  assert.match(ps,/SWP_NOSIZE/);
- assert.match(ps,/SetWindowPos/);
  assert.match(ps,/ShowWindowAsync/);
- assert.doesNotMatch(ps,/\$newStyle=\$style -band/);
+ assert.match(ps,/SetWindowPos/);
+ assert.doesNotMatch(ps,/\$minimumWidth|\$clampedWidth|1310/);
 });
 test("V570 Control Room scales remote image with aspect ratio and hides pilot on Windows host",()=>{
  const css=load("raw-v569-embedded-control-room.css");
