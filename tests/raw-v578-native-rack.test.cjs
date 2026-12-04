@@ -16,7 +16,7 @@ test("V578 original plugin is displayed inside RAW with automatic connection and
  assert.match(panel,/raw-v579-floating-mode/);
  assert.match(panel,/Floating VST3/);
  assert.match(panel,/setDeviceTitle\(id\)/);
- assert.match(panel,/if\(current\.ok&&current\.deviceId&&s\.ok\)void connect\(\)/);
+ assert.match(panel,/Original VST3 editors open in separate floating Windows windows/);
  assert.match(flow,/OPEN VST3 WINDOW/);
  assert.match(flow,/dispatchEvent\(new CustomEvent\("raw-studio-select-native-device"/);
  assert.match(native,/if\(command==="switch"\)return pilot\.switchDevice\(deviceId\)/);
