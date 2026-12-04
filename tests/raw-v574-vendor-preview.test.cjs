@@ -38,11 +38,11 @@ test("V574 preview will not invent absent original plugin or physical hardware",
 test("V574 local VST3 resolver finds only installed allowlisted files",()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),"raw-v574-"));
  try{
-  fs.mkdirSync(path.join(root,"WesAudio","ngBusComp.vst3"),{recursive:true});
-  fs.mkdirSync(path.join(root,"WesAudio","ngTubeComp.vst3"),{recursive:true});
+  fs.mkdirSync(path.join(root,"WesAudio","ngbus_compressor_x64.vst3"),{recursive:true});
+  fs.mkdirSync(path.join(root,"WesAudio","ngtube_comp_x64.vst3"),{recursive:true});
   fs.writeFileSync(path.join(root,"evil.vst3"),"");
-  assert.match(findOriginalVst3("ngBusComp",{root}),/ngBusComp\.vst3/);
-  assert.match(findOriginalVst3("ngTubeComp",{root}),/ngTubeComp\.vst3/);
+  assert.match(findOriginalVst3("ngBusComp",{root}),/ngbus_compressor_x64\.vst3/);
+  assert.match(findOriginalVst3("ngTubeComp",{root}),/ngtube_comp_x64\.vst3/);
   assert.equal(findOriginalVst3("evil",{root}),null);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
