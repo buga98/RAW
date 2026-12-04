@@ -238,6 +238,7 @@
      const info=await window.RAWNative.getRuntimeInfo();
      if(!info?.testMode||!info?.localApp)return;
      windowsStudio=info.runtimePlatform==="win32"&&info.localStudioNativeEnabled;
+     window.rawV578LocalStudio=windowsStudio;
      nativeGroup.hidden=!windowsStudio;
      if(info.runtimePlatform==="win32"&&!info.remotePilotEnabled)return;
      if(windowsStudio){
