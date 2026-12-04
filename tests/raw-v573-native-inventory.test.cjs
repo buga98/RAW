@@ -10,6 +10,8 @@ test("V573 scanner recognizes only original allowlisted Bettermaker and WesAudio
  assert.equal(classify("MasteringEqualizer.vst3"),"bettermaker");
  assert.equal(classify("WesAudio_ngBusComp.vst3"),"ngBusComp");
  assert.equal(classify("ngTubeComp.vst3"),"ngTubeComp");
+ assert.equal(classify("ngbus_compressor_x64.vst3"),"ngBusComp");
+ assert.equal(classify("ngtube_comp_x64.vst3"),"ngTubeComp");
  assert.equal(classify("Spyware.vst3"),null);
 });
 test("V573 inventory checks installed files and does not invent physical connectivity",()=>{
@@ -18,9 +20,10 @@ test("V573 inventory checks installed files and does not invent physical connect
    fs.mkdirSync(path.join(root,"Bettermaker"),{recursive:true});
    fs.mkdirSync(path.join(root,"WesAudio"),{recursive:true});
    fs.mkdirSync(path.join(root,"Bettermaker","MasteringEqualizer.vst3"));
-   fs.mkdirSync(path.join(root,"WesAudio","ngBusComp.vst3"));
+   fs.mkdirSync(path.join(root,"WesAudio","ngbus_compressor_x64.vst3"));
+   fs.mkdirSync(path.join(root,"WesAudio","ngtube_comp_x64.vst3"));
    const result=scan({root});
-   assert.deepEqual(result.devices.map(d=>d.originalVst3Installed),[true,true,false]);
+   assert.deepEqual(result.devices.map(d=>d.originalVst3Installed),[true,true,true]);
    assert.equal(result.devices[0].hardwareConnected,"not-determined-by-file-scan");
    assert.equal(result.devices[1].analogAudioRouting,"not-determined-by-file-scan");
    assert.equal(result.scannedEntries>0,true);
