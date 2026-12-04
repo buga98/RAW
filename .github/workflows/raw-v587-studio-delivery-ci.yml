@@ -5,17 +5,22 @@ on:
       - feature/raw-v587-studio-workflow-cleanup
       - feature/raw-v588-visible-control-room-timeline
       - feature/raw-v589-secure-internet-audio-ingest
+      - feature/raw-v590-session-bound-audio-access
   pull_request:
     paths:
       - 'raw-v587-*'
       - 'raw-v588-*'
       - 'raw-v589-*'
+      - 'raw-v590-*'
+      - 'tests/raw-v590-*'
       - 'tests/raw-v589-*'
       - 'scripts/raw-v588-*'
       - 'tests/raw-v588-*'
       - 'tests/raw-v587-*'
       - 'raw-v573-studio-session.cjs'
       - 'index.html'
+      - 'index.js'
+      - 'preload.js'
       - '.github/workflows/raw-v587-studio-delivery-ci.yml'
   workflow_dispatch:
 
@@ -45,5 +50,10 @@ jobs:
           node --check raw-v589-secure-audio-relay.cjs
           node --check raw-v589-send-audio.cjs
           node --check raw-v589-studio-receive.cjs
+          node --check raw-v590-lease-grants.cjs
+          node --check raw-v590-firebase-admin-adapter.cjs
+          node --check raw-v590-lease-audio-server.cjs
+          node --check raw-v590-grant-upload-client.cjs
+          node --check raw-v590-electron-audio-upload.cjs
       - name: Timeline, WAV transfer and integer test token checks
-        run: node --test tests/raw-v589-secure-audio-transfer.test.cjs tests/raw-v588-visible-control-room-timeline.test.cjs tests/raw-v587-studio-workflow-delivery.test.cjs tests/raw-v587-billing-preview.test.mjs tests/raw-v573-studio-session.test.cjs
+        run: node --test tests/raw-v590-electron-secure-upload.test.cjs tests/raw-v590-lease-bound-transfer.test.cjs tests/raw-v589-secure-audio-transfer.test.cjs tests/raw-v588-visible-control-room-timeline.test.cjs tests/raw-v587-studio-workflow-delivery.test.cjs tests/raw-v587-billing-preview.test.mjs tests/raw-v573-studio-session.test.cjs

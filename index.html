@@ -1470,6 +1470,43 @@ function mountDigitalPremaster(){
 // which native-studio CSS hides. Mount the SAME WaveSurfer transport
 // outside the hidden virtual rack so the native Control Room always
 // has a real, visible timeline, even before a rack session exists.
+// V5.90: Native upload is explicitly opt-in. The server verifies Firebase ID
+// token and the active studio lease; local V573 sessions never bypass that gate.
+function ensureV590UploadButton(dock){
+ if(!dock||!window.RAWNative?.uploadOriginalV590)return;
+ void window.RAWNative.getRuntimeInfo().then(info=>{
+  if(!info?.audioUploadV590Enabled||!dock.isConnected)return;
+  const actions=dock.querySelector(".audio-dock-actions");
+  if(!actions||actions.querySelector("#rawV590SecureUpload"))return;
+  const button=document.createElement("button");
+  button.type="button";button.id="rawV590SecureUpload";
+  button.className="ghost-btn";button.textContent="SECURE UPLOAD TO STUDIO (PILOT)";
+  button.addEventListener("click",()=>{void window.rawV590UploadOriginal()});
+  actions.appendChild(button);
+ }).catch(()=>{});
+}
+window.rawV590UploadOriginal=async function(){
+ const status=document.getElementById("rawLocalExportStatus");
+ const button=document.getElementById("rawV590SecureUpload");
+ if(!window.RAWNative?.uploadOriginalV590||!currentUser||
+    currentUser.emailVerified!==true||!activeSessionId){
+  if(status)status.textContent="Secure upload requires signed-in verified owner and a live cloud studio reservation.";
+  return;
+ }
+ if(button?.disabled)return;
+ if(button)button.disabled=true;
+ if(status)status.textContent="Verifying cloud lease, then select audio to securely transfer…";
+ try{
+  const idToken=await currentUser.getIdToken(true);
+  const out=await window.RAWNative.uploadOriginalV590(idToken,activeSessionId);
+  if(status)status.textContent=out?.ok
+   ? "Secure WAV uploaded; Windows Studio download pending · SHA-256 "+String(out.sha256||"").slice(0,12)+"…"
+   : "Studio secure upload unavailable: "+String(out?.code||"UNKNOWN").slice(0,70)+
+     " · Cloud lease is required (local demo sessions are insufficient).";
+ }catch{
+  if(status)status.textContent="Secure upload failed; no billing was started.";
+ }finally{if(button)button.disabled=false;}
+};
 function ensureNativeStudioTimeline(){
   if(!TEST_MODE)return;
   const host=document.getElementById("rawV588TimelineHost");
@@ -1481,9 +1518,10 @@ function ensureNativeStudioTimeline(){
     host.appendChild(dock);
     dock.hidden=false;
     dock.classList.remove("minimized");
+    ensureV590UploadButton(dock);
     return;
   }
-  if(host.querySelector("#rawAudioDock"))return;
+  if(host.querySelector("#rawAudioDock")){ensureV590UploadButton(host.querySelector("#rawAudioDock"));return;}
   host.innerHTML=`
     <div class="audio-region-panel raw-v588-native-timeline" id="rawAudioDock" aria-label="Source audio waveform and timeline">
       <div class="audio-region-head">
@@ -1521,6 +1559,7 @@ function ensureNativeStudioTimeline(){
         </div>
       </div>
     </div>`;
+  ensureV590UploadButton(host.querySelector("#rawAudioDock"));
   const input=host.querySelector("#rawV588SourceInput");
   input.addEventListener("change",()=>{
     const file=input.files?.[0];
