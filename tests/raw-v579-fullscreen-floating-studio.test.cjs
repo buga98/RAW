@@ -50,3 +50,13 @@ test("V579 Windows-only launcher is independent of port 7099 and SSH token",()=>
  assert.match(ps,/npm\.cmd start/);
  assert.doesNotMatch(ps,/RAW_V567_TOKEN\s*=|ssh\s+-|Get-NetTCPConnection/);
 });
+
+test("V579 native hardware workspace hides simulated rack unless explicitly requested",()=>{
+ const js=read("raw-v569-embedded-control-room.js");
+ const css=read("raw-v569-embedded-control-room.css");
+ assert.match(js,/rawV579DigitalToggle/);
+ assert.match(js,/raw-v579-native-layout/);
+ assert.match(js,/raw-v579-show-virtual/);
+ assert.match(css,/#plugin\.raw-v579-native-layout #pluginHost\{display:none!important\}/);
+ assert.match(css,/\.raw-v579-show-virtual #pluginHost\{display:block!important\}/);
+});
