@@ -10,13 +10,17 @@ function createNativeOpeningCover({electron,root,owner,platform=process.platform
  const {BrowserWindow,screen}=electron;
  const close=()=>{
    for(const w of windows.splice(0)){
-     // The cover has no unsaved state or user navigation. Destroy it
-     // immediately after native HWND readiness; graceful .close() can leave
-     // an Electron/DWM compositor frame over the original plugin until moved.
+     // Windows DWM: destroying a VISIBLE full-screen topmost surface can
+     // leave its last composited dark frame behind the original VST3 until
+     // another HWND invalidates the region (moving the plugin does that).
+     // First remove TOPMOST, then HIDE to force DWM to reveal RAW, only
+     // afterwards destroy this temporary stateless window.
      try{
        if(!w.isDestroyed()){
+         try{w.setAlwaysOnTop?.(false)}catch{}
+         try{w.hide?.()}catch{}
          if(typeof w.destroy==="function")w.destroy();
-         else w.close(); // injectable fake-window test fallback
+         else w.close(); // injected fake-window test fallback
        }
      }catch{}
    }
@@ -61,7 +65,7 @@ function createNativeOpeningCover({electron,root,owner,platform=process.platform
  return {show,close};
 }
 async function withNativeOpeningCover({electron,root,owner,pilot,deviceId,run,platform=process.platform}){
- if(platform!=="win32")return run();
+ if(platform!=="win32"||process.env.RAW_V586_NATIVE_COVER==="0")return run();
  const before=pilot.status();
  if(before.deviceId===deviceId&&before.editorReady)return run();
  const cover=createNativeOpeningCover({electron,root,owner,platform});
