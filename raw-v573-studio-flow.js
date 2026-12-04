@@ -27,7 +27,7 @@
    <span data-stage="ended">04 · REVIEW</span>
  </div>
  <div class="raw-v573-readiness" aria-label="Studio engine readiness">
-   <div><b>Native VST3 control</b><span>Bettermaker hardware pilot confirmed</span></div>
+   <div><b>Native VST3 control</b><span>Original vendor GUI pilot · hardware communication not verified</span></div>
    <div><b>ngBusComp + ngTubeComp</b><span id="rawV573WesStatus">Plugin inventory not yet checked</span></div>
    <div><b>Analog I/O</b><span>Interface and physical channel routing unverified</span></div>
    <div><b>Analog WAV print</b><span>Not yet implemented · cannot export processed audio</span></div>
@@ -124,7 +124,7 @@
    }
    $("rawV573ModeDesc").textContent=mode==="simulation"?
      "All three processors can be selected in a safe, simulated chain":
-     "Only the Bettermaker physical control pilot is confirmed; audio path not connected";
+     "Original VST3 editor preview only · physical control and audio routing not verified";
    $("rawV573Catalogue").replaceChildren(...devices.map(d=>{
      const card=document.createElement("button");
      card.type="button";card.className="raw-v573-device"+(selected.includes(d.id)?" active":"");
