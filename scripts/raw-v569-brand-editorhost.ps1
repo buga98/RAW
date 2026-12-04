@@ -1,4 +1,4 @@
-# RAW V579: native vendor EditorHost floating window ergonomics.
+# RAW V581: native vendor EditorHost ready-first floating windows.
 # Preserve native VST3 editor scale and window size. Do not imitate vendor UI.
 # Do not force Bettermaker dimensions on WesAudio ngBusComp/ngTubeComp.
 [CmdletBinding()]
@@ -19,6 +19,25 @@ public static class RawV579FloatingEditor {
   [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
   public static extern bool SetWindowText(IntPtr hwnd,string text);
   [DllImport("user32.dll",SetLastError=true)] public static extern bool ShowWindowAsync(IntPtr hwnd,int cmd);
+  public delegate bool EnumWindowsProc(IntPtr hwnd,IntPtr param);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback,IntPtr param);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+  [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hwnd,uint command);
+  public static IntPtr FindProcessEditor(int processId){
+    IntPtr result=IntPtr.Zero;
+    long largest=0;
+    EnumWindows((hwnd,param)=>{
+      uint pid;
+      GetWindowThreadProcessId(hwnd,out pid);
+      if(pid!=(uint)processId || GetWindow(hwnd,4)!=IntPtr.Zero)return true;
+      RECT rect;
+      if(!GetWindowRect(hwnd,out rect))return true;
+      long area=(long)(rect.Right-rect.Left)*(rect.Bottom-rect.Top);
+      if(area>largest && area>=120000){largest=area;result=hwnd;}
+      return true;
+    },IntPtr.Zero);
+    return result;
+  }
   [DllImport("user32.dll",SetLastError=true)] public static extern bool SetForegroundWindow(IntPtr hwnd);
   [DllImport("user32.dll",SetLastError=true)]
   public static extern bool GetWindowRect(IntPtr hwnd,out RECT rect);
@@ -37,7 +56,7 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   $p=Get-Process -Id $TargetProcessId -ErrorAction SilentlyContinue
   if(-not $p){exit 1}
   $p.Refresh()
-  $hwnd=$p.MainWindowHandle
+  $hwnd=[RawV579FloatingEditor]::FindProcessEditor($TargetProcessId)
   if($hwnd -eq [IntPtr]::Zero){
     Start-Sleep -Milliseconds 150
     continue
@@ -45,7 +64,7 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   # VST3 editor may take a short time to set its preferred native dimensions.
   Start-Sleep -Milliseconds 400
   $p.Refresh()
-  $hwnd=$p.MainWindowHandle
+  $hwnd=[RawV579FloatingEditor]::FindProcessEditor($TargetProcessId)
   if($hwnd -eq [IntPtr]::Zero){continue}
   [void][RawV579FloatingEditor]::SetWindowText($hwnd,('RAW Studio | '+$titles[$DeviceId]+' | Original VST3'))
   $rect=[RawV579FloatingEditor+RECT]::new()
@@ -53,6 +72,15 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   $screen=[System.Windows.Forms.Screen]::FromHandle($hwnd).WorkingArea
   $width=[Math]::Max(1,$rect.Right-$rect.Left)
   $height=[Math]::Max(1,$rect.Bottom-$rect.Top)
+  # V581: size Bettermaker only. Its previous 1000x630 EditorHost cut
+  # off the lower controls. Clamp to the current monitor work area.
+  # The vendor GUI might not scale/reflow and must be hardware-tested.
+  $targetWidth=$width
+  $targetHeight=$height
+  if($DeviceId -eq 'bettermaker'){
+    $targetWidth=[Math]::Min([Math]::Max($width,1250),[Math]::Max(1,$screen.Width-24))
+    $targetHeight=[Math]::Min([Math]::Max($height,840),[Math]::Max(1,$screen.Height-24))
+  }
   # V580: restore ONLY the previous coordinates of this allowlisted vendor
   # editor. Window dimensions always belong to the original VST3 vendor.
   # One file per device avoids inter-process updates clobbering other devices.
@@ -68,8 +96,8 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   # width/height and top-level HWND styling. Windows taskbar remains accessible.
   # On small screens, keep top-left accessible: vendor plugin zoom (e.g. WesAudio
   # 100% dropdown) must do any actual scaling to avoid cut-off/incorrect clicks.
-  $left=$screen.Left+[Math]::Max(0,[Math]::Floor(($screen.Width-$width)/2))
-  $top=$screen.Top+[Math]::Max(0,[Math]::Floor(($screen.Height-$height)/2))
+  $left=$screen.Left+[Math]::Max(0,[Math]::Floor(($screen.Width-$targetWidth)/2))
+  $top=$screen.Top+[Math]::Max(0,[Math]::Floor(($screen.Height-$targetHeight)/2))
   # Do not restore an inaccessible window after disconnecting an external
   # monitor. Require an 80px visible grab area on an attached display.
   if($null -ne $saved -and $null -ne $saved.left -and $null -ne $saved.top){
@@ -86,12 +114,19 @@ for($attempt=0;$attempt -lt 100;$attempt++){
       if($visible){$left=$x;$top=$y}
     }catch{}
   }
-  # SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW
-  [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9)
-  [void][RawV579FloatingEditor]::SetWindowPos(
-     $hwnd,[IntPtr]::Zero,$left,$top,0,0,0x0055)
+  # Host was started with STARTF_USESHOWWINDOW hidden; arrange it first.
+  # The plugin is only revealed after size and position are settled.
+  # SWP_NOZORDER | SWP_NOACTIVATE (no SHOWWINDOW).
+  # Non-Bettermaker keeps SWP_NOSIZE and its original vendor dimensions.
+  $flags=0x0015
+  if($DeviceId -eq 'bettermaker'){$flags=0x0014}
+  if(-not [RawV579FloatingEditor]::SetWindowPos(
+     $hwnd,[IntPtr]::Zero,$left,$top,$targetWidth,$targetHeight,$flags)){exit 3}
+  [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,5)
   # Best effort: Windows foreground focus protection may refuse this request.
   [void][RawV579FloatingEditor]::SetForegroundWindow($hwnd)
+  # The Electron caller waits for this actual HWND-ready signal.
+  [Console]::Out.WriteLine('RAW_EDITOR_READY')
   # Track user drag moves while EditorHost is open; save only the top-left.
   # Never persist raw audio, plugin settings, tokens, or arbitrary window data.
   # Ignore stale handles and stop when this specific process exits.
@@ -103,7 +138,7 @@ for($attempt=0;$attempt -lt 100;$attempt++){
     if(-not $current){break}
     try{if($current.StartTime -ne $initialStart){break}}catch{break}
     $current.Refresh()
-    $currentHwnd=$current.MainWindowHandle
+    $currentHwnd=[RawV579FloatingEditor]::FindProcessEditor($TargetProcessId)
     if($currentHwnd -eq [IntPtr]::Zero){continue}
     $currentRect=[RawV579FloatingEditor+RECT]::new()
     if(-not [RawV579FloatingEditor]::GetWindowRect($currentHwnd,[ref]$currentRect)){continue}

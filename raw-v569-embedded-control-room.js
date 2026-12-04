@@ -94,7 +94,8 @@
    disconnect();
    image.hidden=true;empty.hidden=false;
    empty.textContent="Opening original "+deviceLabels[id]+"…";
-   nativeNotice("Switching to original "+deviceLabels[id]+" vendor VST3…");
+   section.classList.add("raw-v581-loading");
+   nativeNotice("⏳ Loading original "+deviceLabels[id]+" VST3 editor…");
    try{
      const r=await nativeCommand("switch",id);
      if(!r.ok){
@@ -107,9 +108,20 @@
      // Windows: keep the ORIGINAL VST3 in its own professional floating window.
      // No duplicate JPEG renderer/pointer bridge locally. Remote Mac still
      // receives the existing protected original window transport.
-     nativeNotice("Original "+deviceLabels[id]+" opened as a separate studio window. Return to RAW to select another device.");
-     say("Floating VST3 · "+deviceLabels[id]);
+     // Poll the trusted native HWND helper. Process spawn != an opened UI.
+     let ready=false;
+     for(let attempt=0;attempt<60;attempt++){
+       const state=await nativeCommand("status");
+       if(state.deviceId!==id){break;}
+       if(state.editorReady===true){ready=true;break;}
+       await new Promise(resolve=>setTimeout(resolve,300));
+     }
+     nativeNotice(ready
+       ? "Original "+deviceLabels[id]+" editor is ready in its separate studio window."
+       : "Editor started but its window is not confirmed ready. Check Windows Alt+Tab and the VST3 installation.");
+     say(ready?"Floating VST3 ready · "+deviceLabels[id]:"VST3 window readiness not confirmed");
    }finally{
+     section.classList.remove("raw-v581-loading");
      switchingDevice=false;
      for(const btn of nativeGroup.querySelectorAll("button"))btn.disabled=false;
    }
