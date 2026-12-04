@@ -16,7 +16,7 @@ test("V582 Bettermaker is larger and clamped without hiding the native plugin",(
  assert.match(ps,/MainWindowHandle/);
  assert.match(ps,/SetWindowPos\(/);
  assert.match(ps,/ShowWindowAsync\(\$hwnd,9\)/);
- assert.match(ps,/ShowWindowAsync\(\$hwnd,9\)/);
+ assert.ok(ps.indexOf('SetWindowPos(')<ps.indexOf('ShowWindowAsync($hwnd,9)'));
  assert.match(ps,/RAW_EDITOR_READY/);
 });
 test("V582 original VST3 starts visible; readiness is reported only after window helper",()=>{
