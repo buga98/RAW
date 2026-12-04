@@ -124,6 +124,12 @@ function installElectronPilot({electron,root,env=process.env,platform=process.pl
       const source=event.sender.getURL().split(/[?#]/)[0];
       if(!owner||owner.isDestroyed()||owner.webContents!==event.sender||source!==rawIndex)
         return {ok:false,code:"UNTRUSTED_RENDERER"};
+      if(command==="inventory"){
+        const {scan}=require("./raw-v573-native-inventory.cjs");
+        return {ok:true,devices:scan().devices.map(d=>({
+          id:d.id,originalVst3Installed:d.originalVst3Installed===true
+        }))};
+      }
       if(command==="status")return pilot.status();
       if(command==="focus")return pilot.focusActive();
       if(command==="switch")return pilot.switchDevice(deviceId);
