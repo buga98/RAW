@@ -19,6 +19,25 @@ public static class RawV579FloatingEditor {
   [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
   public static extern bool SetWindowText(IntPtr hwnd,string text);
   [DllImport("user32.dll",SetLastError=true)] public static extern bool ShowWindowAsync(IntPtr hwnd,int cmd);
+  public delegate bool EnumWindowsProc(IntPtr hwnd,IntPtr param);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback,IntPtr param);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+  [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hwnd,uint command);
+  public static IntPtr FindProcessEditor(int processId){
+    IntPtr result=IntPtr.Zero;
+    long largest=0;
+    EnumWindows((hwnd,param)=>{
+      uint pid;
+      GetWindowThreadProcessId(hwnd,out pid);
+      if(pid!=(uint)processId || GetWindow(hwnd,4)!=IntPtr.Zero)return true;
+      RECT rect;
+      if(!GetWindowRect(hwnd,out rect))return true;
+      long area=(long)(rect.Right-rect.Left)*(rect.Bottom-rect.Top);
+      if(area>largest && area>=120000){largest=area;result=hwnd;}
+      return true;
+    },IntPtr.Zero);
+    return result;
+  }
   [DllImport("user32.dll",SetLastError=true)] public static extern bool SetForegroundWindow(IntPtr hwnd);
   [DllImport("user32.dll",SetLastError=true)]
   public static extern bool GetWindowRect(IntPtr hwnd,out RECT rect);
@@ -37,7 +56,7 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   $p=Get-Process -Id $TargetProcessId -ErrorAction SilentlyContinue
   if(-not $p){exit 1}
   $p.Refresh()
-  $hwnd=$p.MainWindowHandle
+  $hwnd=[RawV579FloatingEditor]::FindProcessEditor($TargetProcessId)
   if($hwnd -eq [IntPtr]::Zero){
     Start-Sleep -Milliseconds 150
     continue
@@ -45,7 +64,7 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   # VST3 editor may take a short time to set its preferred native dimensions.
   Start-Sleep -Milliseconds 400
   $p.Refresh()
-  $hwnd=$p.MainWindowHandle
+  $hwnd=[RawV579FloatingEditor]::FindProcessEditor($TargetProcessId)
   if($hwnd -eq [IntPtr]::Zero){continue}
   [void][RawV579FloatingEditor]::SetWindowText($hwnd,('RAW Studio | '+$titles[$DeviceId]+' | Original VST3'))
   $rect=[RawV579FloatingEditor+RECT]::new()
@@ -119,7 +138,7 @@ for($attempt=0;$attempt -lt 100;$attempt++){
     if(-not $current){break}
     try{if($current.StartTime -ne $initialStart){break}}catch{break}
     $current.Refresh()
-    $currentHwnd=$current.MainWindowHandle
+    $currentHwnd=[RawV579FloatingEditor]::FindProcessEditor($TargetProcessId)
     if($currentHwnd -eq [IntPtr]::Zero){continue}
     $currentRect=[RawV579FloatingEditor+RECT]::new()
     if(-not [RawV579FloatingEditor]::GetWindowRect($currentHwnd,[ref]$currentRect)){continue}
