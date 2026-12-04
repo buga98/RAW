@@ -56,6 +56,24 @@ jobs:
           node --check index.js
           node --check scripts/raw-v575-analog-print-qc.cjs
           node --check raw-v566-native-pilot.cjs
+      - name: Windows PowerShell native editor script syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $files=@(
+            'scripts/raw-v569-brand-editorhost.ps1',
+            'scripts/raw-v579-focus-editorhost.ps1',
+            'scripts/raw-v579-start-windows.ps1'
+          )
+          foreach($file in $files){
+            $tokens=$null; $errors=$null
+            [void][System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $file).Path,[ref]$tokens,[ref]$errors)
+            if($errors.Count -gt 0){
+              $errors | ForEach-Object { Write-Error ("$file : "+$_.Message) }
+              exit 1
+            }
+          }
       - name: On-device hardware checks remain manual
         shell: bash
         run: echo "CI does not claim Bettermaker, WesAudio, ASIO hardware or analog WAV print verified."
