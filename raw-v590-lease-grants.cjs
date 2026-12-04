@@ -53,7 +53,8 @@ function createLeaseGrants({verifyIdToken,readStudioLease,studioSecret,studioId,
   let identity;
   try{identity=await verifyIdToken(idToken);}catch{code("UNAUTHORIZED",401);}
   const uid=identity?.uid;
-  if(typeof uid!=="string"||!UID.test(uid)||identity.disabled===true)
+  if(typeof uid!=="string"||!UID.test(uid)||identity.email_verified!==true||
+   identity.disabled===true||identity.rawAccessDisabled===true)
    code("UNAUTHORIZED",401);
   const lease=await currentLease();
   if(!leaseOkay(lease,{ownerUid:uid,sessionId,studioId}))
