@@ -10,11 +10,13 @@ const {Readable,Transform}=require("node:stream");
 const {pipeline}=require("node:stream/promises");
 const {endpoint}=require("./raw-v589-send-audio.cjs");
 const {MAX_BYTES,safeName}=require("./raw-v589-secure-audio-relay.cjs");
-async function pullOnce({url,studioToken,sessionId,outputDir,fetchImpl=fetch,allowLoopbackHttp=false}){
+async function pullOnce({url,studioToken,sessionId,outputDir,fetchImpl=fetch,
+ allowLoopbackHttp=false,followLiveLease=false}){
  const base=endpoint(url,{allowLoopbackHttp});
  if(typeof studioToken!=="string"||!/^[a-zA-Z0-9_-]{43,256}$/.test(studioToken))
   throw Error("INVALID_STUDIO_TOKEN");
- if(!/^[A-Za-z0-9_-]{10,80}$/.test(sessionId))throw Error("INVALID_SESSION");
+ if(!followLiveLease&&!/^[A-Za-z0-9_-]{10,80}$/.test(sessionId))
+  throw Error("INVALID_SESSION");
  if(!path.isAbsolute(outputDir))throw Error("ABSOLUTE_OUTPUT_DIR_REQUIRED");
  const headers={Authorization:"Bearer "+studioToken};
  const opts={headers,redirect:"error",signal:AbortSignal.timeout(30000)};
@@ -23,7 +25,9 @@ async function pullOnce({url,studioToken,sessionId,outputDir,fetchImpl=fetch,all
  const payload=await list.json(),job=payload.job;
  if(!payload.ok)throw Error("POLL_NOT_OK");
  if(!job)return {ok:true,status:"empty"};
- if(job.sessionId!==sessionId||!/^[a-f0-9-]{36}$/.test(job.jobId)||
+ if(!/^[A-Za-z0-9_-]{10,80}$/.test(job.sessionId)||
+  !followLiveLease&&job.sessionId!==sessionId||
+  !/^[a-f0-9-]{36}$/.test(job.jobId)||
   !safeName(job.name)||!/^[a-f0-9]{64}$/.test(job.sha256)||
   !Number.isSafeInteger(job.size)||job.size<44||job.size>MAX_BYTES)
   throw Error("UNTRUSTED_JOB_METADATA");
@@ -56,13 +60,15 @@ async function pullOnce({url,studioToken,sessionId,outputDir,fetchImpl=fetch,all
   if(ack.status!==200)throw Error("STUDIO_SAVED_BUT_ACK_FAILED_"+ack.status);
   const data=await ack.json();
   if(!data.ok)throw Error("ACK_FAILED");
-  return {ok:true,status:"received",file:dst,sha256:job.sha256,size:job.size,sessionId};
+  return {ok:true,status:"received",file:dst,sha256:job.sha256,size:job.size,
+   sessionId:job.sessionId};
  }catch(error){await fsp.rm(temp,{force:true}).catch(()=>{});throw error;}
 }
 if(require.main===module){
  const opts={url:process.env.RAW_V589_RELAY_URL,
-  studioToken:process.env.RAW_V589_STUDIO_TOKEN,
+  studioToken:process.env.RAW_V590_STUDIO_TOKEN||process.env.RAW_V589_STUDIO_TOKEN,
   sessionId:process.env.RAW_V589_SESSION_ID,
+  followLiveLease:process.env.RAW_V590_FOLLOW_LIVE_LEASE==="1",
   outputDir:process.env.RAW_V589_STUDIO_DIR};
  const poll=process.argv.includes("--poll");
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
