@@ -68,11 +68,18 @@
    </div>`;
  document.body.appendChild(loadingOverlay);
  function openingStage(title,detail){
+   if(!loadingOverlay.isConnected)document.body.appendChild(loadingOverlay);
    loadingOverlay.hidden=false;
    loadingOverlay.querySelector("#rawV583OpeningTitle").textContent=title;
    loadingOverlay.querySelector("#rawV583OpeningDetail").textContent=detail;
  }
- function closeOpeningStage(){loadingOverlay.hidden=true;}
+ function closeOpeningStage(){
+   loadingOverlay.hidden=true;
+   // Remove the full-screen composited surface completely, rather than
+   // just toggling [hidden]. A stale Electron GPU frame can otherwise
+   // remain visible until the user drags the independent VST3 window.
+   loadingOverlay.remove();
+ }
  const $=id=>section.querySelector("#"+id);
  const image=$("rawV569Image"),status=$("rawV569Status"),empty=$("rawV569Empty"),viewport=$("rawV572Viewport");
  const led=$("rawV572Led"),fpsLabel=$("rawV572Fps"),latencyLabel=$("rawV572Latency"),resLabel=$("rawV572Resolution"),zoomLabel=$("rawV572Zoom");
