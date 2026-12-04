@@ -1,0 +1,20 @@
+/* RAW V5.87 — compact operator-only studio progress; no developer laboratory. */
+#rawV587StudioWorkflow{margin:12px 0 16px;padding:17px;border-radius:15px;
+ background:linear-gradient(135deg,rgba(8,28,40,.94),rgba(7,18,31,.94));
+ border:1px solid rgba(88,171,180,.38);box-shadow:0 12px 30px rgba(0,0,0,.15)}
+#rawV587StudioWorkflow .raw-v587-title{display:flex;flex-wrap:wrap;justify-content:space-between;
+ gap:8px;align-items:baseline;margin-bottom:12px}
+#rawV587StudioWorkflow .raw-v587-title strong{letter-spacing:.11em;font-size:12px;color:#83ebce}
+#rawV587StudioWorkflow .raw-v587-title small{color:#a5c3d2;font-size:11px}
+#rawV587StudioWorkflow .raw-v587-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#rawV587StudioWorkflow .raw-v587-grid>div{background:rgba(9,24,36,.86);border:1px solid rgba(99,145,164,.23);
+ border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:7px;min-width:0}
+#rawV587StudioWorkflow .raw-v587-grid small{font-size:10px;letter-spacing:.08em;color:#9eb8c7}
+#rawV587StudioWorkflow .raw-v587-grid strong{font-size:12px;line-height:1.55;overflow-wrap:anywhere;color:#f0fbff}
+#rawV587StudioWorkflow .raw-v587-actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+#rawV587StudioWorkflow button{padding:9px 13px;border-radius:9px;cursor:pointer;color:#d9f9ee;
+ background:#15453d;border:1px solid rgba(95,200,170,.4);font-size:11px;font-weight:650}
+#rawV587StudioWorkflow button:disabled{opacity:.55;cursor:not-allowed;background:#263743}
+#rawV587StudioWorkflow .raw-v587-note{margin:11px 0 0;color:#9cb7c6;line-height:1.5;font-size:11px}
+@media(max-width:1100px){#rawV587StudioWorkflow .raw-v587-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){#rawV587StudioWorkflow .raw-v587-grid{grid-template-columns:1fr}}
