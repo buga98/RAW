@@ -49,7 +49,7 @@ test("V585 studio operator mode hides labs but authorized developer opt-in remai
  const main=src("index.js"),launcher=src("scripts/raw-v579-start-windows.ps1");
  const html=src("index.html");
  assert.match(main,/developerUiEnabled: TEST_MODE && process\.env\.RAW_V585_SHOW_DEVELOPER==="1"/);
- assert.match(launcher,/param\(\[switch\]\$Windowed,\[switch\]\$DeveloperLabs\)/);
+ assert.match(launcher,/param\(\[switch\]\$Windowed,\[switch\]\$DeveloperLabs(?:,\[switch\]\$NoNativeCover)?\)/);
  assert.match(launcher,/RAW_V585_SHOW_DEVELOPER/);
  assert.match(html,/const RAW_DEVELOPER_UI_ENABLED = rawStudioRuntimeInfo\?\.developerUiEnabled === true/);
  assert.match(html,/return RAW_DEVELOPER_UI_ENABLED && TEST_MODE && developerGranted/);
