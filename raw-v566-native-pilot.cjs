@@ -20,7 +20,7 @@ function isEnabled(env=process.env,platform=process.platform) {
 }
 function createPilot({root,env=process.env,platform=process.platform,exists=fs.existsSync,spawn=childProcess.spawn,
   findVendor=require("./raw-v573-native-inventory.cjs").findOriginalVst3}){
-  let active=null,selectedDevice=null,editorReady=false;
+  let active=null,selectedDevice=null,editorReady=false,editorError=null;
   function launchDevice(deviceId="bettermaker"){
     if(!["bettermaker","ngBusComp","ngTubeComp"].includes(deviceId))
       return {ok:false,code:"DEVICE_NOT_ALLOWED"};
@@ -32,8 +32,8 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
     if(!plugin||!exists(plugin))
       return {ok:false,code:"ORIGINAL_VST3_NOT_INSTALLED",deviceId};
     try{
-      const child=spawn(host,[plugin],{shell:false,windowsHide:true,stdio:"ignore",detached:false});
-      active=child;selectedDevice=deviceId;editorReady=env.RAW_V569_BRANDED_HOST!=="1";
+      const child=spawn(host,[plugin],{shell:false,windowsHide:false,stdio:"ignore",detached:false});
+      active=child;selectedDevice=deviceId;editorReady=env.RAW_V569_BRANDED_HOST!=="1";editorError=null;
       // V569 opt-in: brand/size the native HWND AFTER the vendor editor opens.
       // Keep vendor plugin and original V566 standalone launch unchanged.
       if(env.RAW_V569_BRANDED_HOST==="1" && child.pid){
@@ -42,16 +42,22 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
           const branding=spawn("powershell.exe",[
             "-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass",
             "-File",brandingScript,"-TargetProcessId",String(child.pid),"-DeviceId",deviceId
-          ],{shell:false,windowsHide:true,stdio:["ignore","pipe","ignore"],detached:false});
+          ],{shell:false,windowsHide:true,stdio:["ignore","pipe","pipe"],detached:false});
           branding.stdout?.on("data",chunk=>{
             if(active===child&&String(chunk).includes("RAW_EDITOR_READY"))editorReady=true;
           });
-          branding.on("error",()=>{});
+          let stderr="";
+          branding.stderr?.on("data",chunk=>{stderr=(stderr+String(chunk)).slice(-1600);});
+          branding.on("error",()=>{if(active===child)editorError="WINDOW_HELPER_SPAWN_FAILED";});
+          branding.on("exit",code=>{
+            if(active===child&&!editorReady)
+              editorError="WINDOW_HELPER_EXIT_"+String(code)+(stderr?": "+stderr.trim().slice(-180):"");
+          });
 
-        }
+        }else editorError="WINDOW_HELPER_NOT_FOUND";
       }
-      child.once("error",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;}});
-      child.once("exit",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;}});
+      child.once("error",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;editorError=null;}});
+      child.once("exit",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;editorError=null;}});
       return {ok:true,code:"HOST_PROCESS_STARTED_NOT_HARDWARE_VERIFIED",pid:child.pid??null};
     }catch{
       active=null;selectedDevice=null;editorReady=false;
@@ -60,7 +66,7 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
   }
   function stop(){
     if(!active)return {ok:true,code:"NOT_RUNNING"};
-    try{active.kill();active=null;selectedDevice=null;editorReady=false;return {ok:true,code:"STOP_REQUESTED"};}
+    try{active.kill();active=null;selectedDevice=null;editorReady=false;editorError=null;return {ok:true,code:"STOP_REQUESTED"};}
     catch{return {ok:false,code:"STOP_FAILED"};}
   }
   function focusActive(){
@@ -112,7 +118,7 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
     try{return await switching;}finally{switching=null;}
   }
   const launch=()=>launchDevice("bettermaker");
-  function status(){const running=!!(active&&active.exitCode===null&&!active.killed);return {ok:true,deviceId:running?selectedDevice:null,editorReady:running&&editorReady};}
+  function status(){const running=!!(active&&active.exitCode===null&&!active.killed);return {ok:true,deviceId:running?selectedDevice:null,editorReady:running&&editorReady,editorError:running?editorError:null};}
   return Object.freeze({launch,launchDevice,switchDevice,focusActive,stop,status,paths:pilotPaths(root)});
 }
 function installElectronPilot({electron,root,env=process.env,platform=process.platform}){

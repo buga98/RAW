@@ -23,7 +23,7 @@ test("V580 layout remains monitor-aware and leaves vendor sizing to the V581 dev
 test("V580 layout watcher belongs to original process and fails safely",()=>{
   assert.match(ps,/\$initialStart=\$p\.StartTime/);
   assert.match(ps,/\$current\.StartTime -ne \$initialStart/);
-  assert.match(ps,/FindProcessEditor/);
+  assert.match(ps,/MainWindowHandle/);
   assert.match(ps,/Start-Sleep -Milliseconds 900/);
   assert.match(ps,/Layout persistence must never interrupt/);
 });
