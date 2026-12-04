@@ -21,6 +21,14 @@
      <button id="rawV569Disconnect" type="button" class="ghost-btn">Disconnect</button>
    </div>
  </div>
+ <div id="rawV576Selector" class="raw-v576-selector" hidden>
+   <div><strong>Original studio VST3</strong><small>Windows-only · choose one native vendor editor</small></div>
+   <button type="button" data-native-device="bettermaker">Bettermaker MEQ</button>
+   <button type="button" data-native-device="ngBusComp">WesAudio ngBusComp</button>
+   <button type="button" data-native-device="ngTubeComp">WesAudio ngTubeComp</button>
+   <button type="button" id="rawV576Stop" class="ghost-btn">Close Plugin</button>
+ </div>
+ <div id="rawV576NativeMessage" class="raw-v576-message" hidden role="status"></div>
  <div class="raw-v572-controlbar">
    <div class="raw-v572-zoom">
      <button id="rawV572Fit" type="button" aria-label="Fit plugin to RAW window" class="ghost-btn">Fit</button>
@@ -46,6 +54,46 @@
  const image=$("rawV569Image"),status=$("rawV569Status"),empty=$("rawV569Empty"),viewport=$("rawV572Viewport");
  const led=$("rawV572Led"),fpsLabel=$("rawV572Fps"),latencyLabel=$("rawV572Latency"),resLabel=$("rawV572Resolution"),zoomLabel=$("rawV572Zoom");
  let connected=false,fetching=false,timer=null,dragging=false,dragId=null,focused=false;
+ const nativeGroup=$("rawV576Selector"),nativeMessage=$("rawV576NativeMessage");
+ let windowsStudio=false;
+ function nativeNotice(message){nativeMessage.hidden=false;nativeMessage.textContent=message;}
+ async function nativeCommand(command,deviceId){
+   try{return await window.RAWNative.nativeStudioV576(command,deviceId);}
+   catch{return {ok:false,code:"LOCAL_NATIVE_IPC_UNAVAILABLE"};}
+ }
+ function updateNativeSelected(id){
+   for(const btn of nativeGroup.querySelectorAll("[data-native-device]")){
+     btn.classList.toggle("selected",btn.dataset.nativeDevice===id);
+   }
+ }
+ nativeGroup.addEventListener("click",async e=>{
+   const button=e.target.closest("[data-native-device]");
+   if(!button||!windowsStudio)return;
+   const id=button.dataset.nativeDevice;
+   button.disabled=true;
+   const current=await nativeCommand("status");
+   if(current.ok&&current.deviceId===id){
+     updateNativeSelected(id);nativeNotice("This original VST3 is already running. Click Connect Studio to see it inside RAW.");
+   }else if(current.ok&&current.deviceId){
+     nativeNotice("Close the current original VST3 before switching to another hardware editor.");
+   }else{
+     const r=await nativeCommand("launch",id);
+     if(r.ok){
+       updateNativeSelected(id);
+       nativeNotice("Original vendor VST3 host started. Click Connect Studio when its window is visible.");
+     }else nativeNotice((r.code||"VST3_UNAVAILABLE")+
+       (r.code==="ORIGINAL_VST3_NOT_INSTALLED"?" · Install original WesAudio VST3 from wesaudio.com/download first.":""));
+   }
+   button.disabled=false;
+ });
+ $("rawV576Stop").addEventListener("click",async()=>{
+   if(!windowsStudio)return;
+   disconnect();
+   const r=await nativeCommand("stop");
+   if(r.ok){updateNativeSelected(null);nativeNotice("Native plugin host close requested.");}
+   else nativeNotice(r.code||"Unable to close native host");
+ });
+
  let last={x:.5,y:.5},seq=0,zoom=0,originalWidth=1280,frameTimes=[],pointerChain=Promise.resolve(),lastMove=0;
  function say(t){status.textContent=t;}
  function call(p){return Promise.resolve().then(()=>window.RAWNative.remoteV567(p)).catch(()=>({ok:false,code:"REMOTE_IPC_FAILURE"}));}
@@ -152,7 +200,16 @@
    try{
      const info=await window.RAWNative.getRuntimeInfo();
      if(!info?.testMode||!info?.localApp)return;
+     windowsStudio=info.runtimePlatform==="win32"&&info.localStudioNativeEnabled;
+     nativeGroup.hidden=!windowsStudio;
      if(info.runtimePlatform==="win32"&&!info.remotePilotEnabled)return;
+     if(windowsStudio){
+       const r=await nativeCommand("status");
+       updateNativeSelected(r.deviceId);
+       nativeNotice(r.deviceId?
+         "Studio native editor running: "+r.deviceId+" · click Connect Studio to view it here":
+         "Select an original VST3 processor to launch it on this Windows PC.");
+     }
      section.hidden=false;
      if(!info.remotePilotEnabled){
        say("Remote Studio not configured");
