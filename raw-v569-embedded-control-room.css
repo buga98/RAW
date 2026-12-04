@@ -38,3 +38,15 @@ body.raw-v572-body-focus{overflow:hidden}
 #rawV569NativePanel.raw-v572-focus-mode .raw-v569-toolbar{flex-shrink:0}
 #rawV569NativePanel.raw-v572-focus-mode .raw-v572-controlbar{flex-shrink:0}
 #rawV569NativePanel.raw-v572-focus-mode .raw-v569-foot{flex-shrink:0}
+
+/* RAW V576 local Windows original VST3 device selector */
+#rawV569NativePanel .raw-v576-selector{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 12px;margin:0 0 10px;border:1px solid rgba(95,177,192,.27);border-radius:11px;background:rgba(5,25,37,.65)}
+#rawV569NativePanel .raw-v576-selector[hidden]{display:none}
+#rawV569NativePanel .raw-v576-selector>div{display:flex;flex-direction:column;gap:3px;min-width:160px;margin-right:auto}
+#rawV569NativePanel .raw-v576-selector strong{font-size:12px}
+#rawV569NativePanel .raw-v576-selector small{font-size:10px;color:#8da9bc}
+#rawV569NativePanel .raw-v576-selector button{font-size:11px;padding:8px 10px;border-radius:8px;border:1px solid #406a7c;background:#193749;color:#d9ecf4;cursor:pointer}
+#rawV569NativePanel .raw-v576-selector button.selected{border-color:#4fe0b8;background:#15534a;color:#c6fff0}
+#rawV569NativePanel .raw-v576-selector button:disabled{opacity:.5;cursor:progress}
+#rawV569NativePanel .raw-v576-message{font-size:11px;line-height:1.55;border-left:3px solid #59bfae;background:rgba(16,87,82,.12);padding:9px 11px;margin:0 0 10px;border-radius:4px;color:#b9e8e4}
+#rawV569NativePanel .raw-v576-message[hidden]{display:none}
