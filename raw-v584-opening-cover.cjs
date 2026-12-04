@@ -5,7 +5,7 @@
  * Windows-only. No plugin data, network, shell, or renderer IPC here.
  */
 const path=require("node:path");
-function createNativeOpeningCover({electron,root,owner}){
+function createNativeOpeningCover({electron,root,owner,platform=process.platform}){
  const windows=[];
  const {BrowserWindow,screen}=electron;
  const close=()=>{
@@ -14,7 +14,7 @@ function createNativeOpeningCover({electron,root,owner}){
    }
  };
  async function show(){
-   if(process.platform!=="win32"||!owner||owner.isDestroyed())return;
+   if(platform!=="win32"||!owner||owner.isDestroyed())return;
    const ownerDisplay=screen.getDisplayMatching(owner.getBounds());
    const primary=screen.getPrimaryDisplay();
    // EditorHost often first appears at the origin of the primary screen,
@@ -52,11 +52,13 @@ function createNativeOpeningCover({electron,root,owner}){
  }
  return {show,close};
 }
-async function withNativeOpeningCover({electron,root,owner,pilot,deviceId,run}){
- if(process.platform!=="win32")return run();
+async function withNativeOpeningCover({electron,root,owner,pilot,deviceId,run,platform=process.platform}){
+ if(platform!=="win32")return run();
  const before=pilot.status();
  if(before.deviceId===deviceId&&before.editorReady)return run();
- const cover=createNativeOpeningCover({electron,root,owner});
+ const cover=createNativeOpeningCover({electron,root,owner,platform});
+ const onOwnerClosed=()=>cover.close();
+ owner?.on?.("closed",onOwnerClosed);
  try{
    await cover.show();
    const result=await run();
@@ -65,11 +67,15 @@ async function withNativeOpeningCover({electron,root,owner,pilot,deviceId,run}){
    // Always remove the cover, including when a helper fails or a host exits.
    const started=Date.now();
    while(Date.now()-started<12000){
+     if(owner?.isDestroyed?.())break;
      const state=pilot.status();
      if(!state.ok||state.deviceId!==deviceId||state.editorReady||state.editorError)break;
      await new Promise(resolve=>setTimeout(resolve,100));
    }
    return result;
- }finally{cover.close();}
+ }finally{
+   owner?.removeListener?.("closed",onOwnerClosed);
+   cover.close();
+ }
 }
 module.exports={createNativeOpeningCover,withNativeOpeningCover};
