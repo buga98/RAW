@@ -2,7 +2,9 @@
  * No production billing, external endpoint, or fake processed WAV.
  */
 "use strict";
-(()=>{
+(async()=>{
+ const info=await window.RAWNative?.getRuntimeInfo?.().catch(()=>null);
+ if(info?.testMode!==true||info?.localApp!==true)return;
  const screen=document.getElementById("plugin");
  if(!screen||!window.RAWNative?.studioV573)return;
  const panel=document.createElement("section");
