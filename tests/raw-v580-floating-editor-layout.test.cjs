@@ -13,7 +13,7 @@ test("V580 floating editor remembers separate layouts per device in local user p
   assert.match(ps,/Set-Content -LiteralPath \$temp/);
   assert.match(ps,/Move-Item -LiteralPath \$temp/);
 });
-test("V580 never forces vendor plugin sizes or restores off-screen coordinates",()=>{
+test("V580 layout remains monitor-aware and leaves vendor sizing to the V581 device rule",()=>{
   assert.match(ps,/Screen\]::AllScreens/);
   assert.match(ps,/\$visible/);
   assert.match(ps,/if\(\$visible\)\{\$left=\$x;\$top=\$y\}/);
@@ -23,7 +23,7 @@ test("V580 never forces vendor plugin sizes or restores off-screen coordinates",
 test("V580 layout watcher belongs to original process and fails safely",()=>{
   assert.match(ps,/\$initialStart=\$p\.StartTime/);
   assert.match(ps,/\$current\.StartTime -ne \$initialStart/);
-  assert.match(ps,/MainWindowHandle/);
+  assert.match(ps,/FindProcessEditor/);
   assert.match(ps,/Start-Sleep -Milliseconds 900/);
   assert.match(ps,/Layout persistence must never interrupt/);
 });
