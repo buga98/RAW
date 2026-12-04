@@ -163,6 +163,24 @@
        b.addEventListener("click",()=>reorder(i,i+delta));
        controls.append(b);
      }
+     const open=document.createElement("button");
+     open.type="button";open.textContent="VIEW ORIGINAL VST3";
+     open.className="raw-v578-open-original";
+     open.title="View the installed original vendor plugin, not a digital simulation";
+     open.addEventListener("click",()=>{
+       const control=document.getElementById("rawV569NativePanel");
+       if(!control||control.hidden){
+         setNotice("Original Studio Console requires Windows native RAW pilot or authenticated remote studio.");
+         return;
+       }
+       if(window.rawV578LocalStudio){
+         window.dispatchEvent(new CustomEvent("raw-studio-select-native-device",{detail:{deviceId:id}}));
+       }else{
+         control.scrollIntoView({behavior:"smooth",block:"start"});
+         control.querySelector("#rawV569Connect")?.focus({preventScroll:true});
+       }
+     });
+     controls.append(open);
      step.append(label,controls);chainHost.append(step);
      if(i!==selected.length-1){
        const link=document.createElement("span");link.className="raw-v573-chain-link";
