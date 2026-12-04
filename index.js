@@ -46,6 +46,7 @@ ipcMain.handle("raw-runtime-info",event=>({
   testMode:TEST_MODE&&isLocalAppUrl(event.sender.getURL()),
   localApp:isLocalAppUrl(event.sender.getURL()),
   runtimePlatform:process.platform,
+  localStudioNativeEnabled:process.platform==="win32" && TEST_MODE && process.env.RAW_V566_NATIVE_PILOT==="1" && process.env.RAW_DESKTOP_BETA!=="1",
   remotePilotEnabled: TEST_MODE && process.env.RAW_V567_REMOTE_PILOT==="1" &&
     process.env.RAW_DESKTOP_BETA!=="1" && /^[A-Za-z0-9_-]{32,256}$/.test(process.env.RAW_V567_TOKEN||"")
 }));
@@ -158,7 +159,7 @@ app.whenReady().then(()=>{
   // V5.66: opt-in, local studio-only native VST3 pilot menu. No renderer IPC.
   if(process.env.RAW_V566_NATIVE_PILOT==="1"){
     require("./raw-v566-native-pilot.cjs").installElectronPilot({
-      electron:{app,BrowserWindow,Menu:require("electron").Menu,dialog:require("electron").dialog},
+      electron:{app,BrowserWindow,ipcMain,Menu:require("electron").Menu,dialog:require("electron").dialog},
       root:__dirname
     });
   }
