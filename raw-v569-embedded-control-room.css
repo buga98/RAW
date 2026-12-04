@@ -62,3 +62,10 @@ body.raw-v572-body-focus{overflow:hidden}
 #rawV569NativePanel.raw-v579-floating-mode #rawV572Focus{display:none!important}
 #rawV569NativePanel.raw-v579-floating-mode .raw-v569-toolbar{margin-bottom:10px}
 #rawV569NativePanel.raw-v579-floating-mode .raw-v576-selector{margin-bottom:10px}
+
+/* RAW V579 studio-first workspace: native vendor controls take priority.
+   Existing simulated digital rack remains available on request. */
+#plugin.raw-v579-native-layout #pluginHost{display:none!important}
+#plugin.raw-v579-native-layout.raw-v579-show-virtual #pluginHost{display:block!important}
+#rawV569NativePanel.raw-v579-floating-mode #rawV579DigitalToggle{border-color:rgba(132,158,177,.45);color:#aac9d9}
+#rawV569NativePanel.raw-v579-floating-mode #rawV579DigitalToggle[hidden]{display:none}
