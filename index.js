@@ -39,6 +39,12 @@ function createWindow(){
   win.webContents.on("will-navigate",(event,url)=>{
     if(!isLocalAppUrl(url))event.preventDefault();
   });
+  // V579: maximize the MAIN RAW workspace, not a kiosk/OS fullscreen.
+  // Taskbar, Alt+Tab and separate native vendor plugin windows stay usable.
+  // Guard flag preserves ordinary desktop beta and remote Mac behavior.
+  if(process.platform==="win32" && process.env.RAW_V579_WINDOWED!=="1"){
+    win.maximize();
+  }
   // Absolute path works both in source checkout and when packed in desktop-beta/app.
   win.loadFile(INDEX_FILE,TEST_MODE?{query:{testMode:"1"}}:undefined);
 }
