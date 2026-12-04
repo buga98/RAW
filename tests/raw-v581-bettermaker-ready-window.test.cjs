@@ -7,9 +7,9 @@ const {EventEmitter}=require("node:events");
 const {createPilot}=require("../raw-v566-native-pilot.cjs");
 const source=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
 
-test("V582 Bettermaker is larger and clamped without hiding the native plugin",()=>{
+test("V583 all vendor editors are larger and monitor-clamped without hiding original plugin",()=>{
  const ps=source("scripts/raw-v569-brand-editorhost.ps1");
- assert.match(ps,/\$DeviceId -eq 'bettermaker'/);
+ assert.match(ps,/\$DeviceId -ne 'bettermaker'/);
  assert.match(ps,/\$width,1250/);
  assert.match(ps,/\$height,840/);
  assert.match(ps,/\$screen\.Height-24/);
