@@ -41,7 +41,8 @@ jobs:
             tests/raw-v573-studio-session.test.cjs \
             tests/raw-v573-native-inventory.test.cjs \
             tests/raw-v574-vendor-preview.test.cjs \
-            tests/raw-v575-analog-print-qc.test.cjs
+            tests/raw-v575-analog-print-qc.test.cjs \
+            tests/raw-v576-windows-integrated-vendor-selector.test.cjs
       - name: JS syntax checks for new native studio files
         shell: bash
         run: |
@@ -52,6 +53,7 @@ jobs:
           node --check raw-v569-embedded-control-room.js
           node --check index.js
           node --check scripts/raw-v575-analog-print-qc.cjs
+          node --check raw-v566-native-pilot.cjs
       - name: On-device hardware checks remain manual
         shell: bash
         run: echo "CI does not claim Bettermaker, WesAudio, ASIO hardware or analog WAV print verified."
