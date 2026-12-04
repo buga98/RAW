@@ -50,14 +50,14 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
           branding.stderr?.on("data",chunk=>{stderr=(stderr+String(chunk)).slice(-1600);});
           branding.on("error",()=>{if(active===child)editorError="WINDOW_HELPER_SPAWN_FAILED";});
           branding.on("exit",code=>{
-            if(active===child&&!editorReady&&code!==0)
+            if(active===child&&!editorReady)
               editorError="WINDOW_HELPER_EXIT_"+String(code)+(stderr?": "+stderr.trim().slice(-180):"");
           });
 
         }else editorError="WINDOW_HELPER_NOT_FOUND";
       }
       child.once("error",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;editorError=null;}});
-      child.once("exit",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;}});
+      child.once("exit",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;editorError=null;}});
       return {ok:true,code:"HOST_PROCESS_STARTED_NOT_HARDWARE_VERIFIED",pid:child.pid??null};
     }catch{
       active=null;selectedDevice=null;editorReady=false;
