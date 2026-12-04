@@ -51,10 +51,10 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
         }
       }
       child.once("error",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;}});
-      child.once("exit",()=>{if(active===child){active=null;selectedDevice=null;}});
+      child.once("exit",()=>{if(active===child){active=null;selectedDevice=null;editorReady=false;}});
       return {ok:true,code:"HOST_PROCESS_STARTED_NOT_HARDWARE_VERIFIED",pid:child.pid??null};
     }catch{
-      active=null;selectedDevice=null;
+      active=null;selectedDevice=null;editorReady=false;
       return {ok:false,code:"HOST_SPAWN_FAILED"};
     }
   }
