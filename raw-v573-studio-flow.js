@@ -86,8 +86,9 @@
    }else setNotice("Original VST3 windows require a Windows Studio host or an authenticated remote connection.");
  });
  async function scanPlugins(){
-   if(!window.RAWNative?.remoteV567)return setNotice("Studio client not configured");
-   const result=await window.RAWNative.remoteV567({kind:"inventory"}).catch(()=>({ok:false,code:"REMOTE_IPC_FAILURE"}));
+   const result=window.rawV578LocalStudio
+     ?await window.RAWNative.nativeStudioV576("inventory").catch(()=>({ok:false,code:"LOCAL_INVENTORY_FAILURE"}))
+     :await window.RAWNative.remoteV567({kind:"inventory"}).catch(()=>({ok:false,code:"REMOTE_IPC_FAILURE"}));
    if(!result.ok){setNotice(result.code||"Studio inventory unavailable");return;}
    installedMap=new Map(result.devices.map(d=>[d.id,d.originalVst3Installed]));
    const wes=[installedMap.get("ngBusComp"),installedMap.get("ngTubeComp")];
