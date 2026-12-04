@@ -51,6 +51,27 @@
  <div class="raw-v569-foot"><span>SECURE LOCAL PILOT · ACTUAL ANALOG HARDWARE</span>
    <span>VISUAL CONTROL ONLY — AUDIO ENGINE NOT CONNECTED</span></div>`;
  host.parentElement.insertBefore(section,host);
+ // V583 native Windows loading overlay. This belongs to RAW's Electron window;
+ // it does not pretend to cover the separately managed original VST3 HWND.
+ const loadingOverlay=document.createElement("div");
+ loadingOverlay.id="rawV583OpeningOverlay";
+ loadingOverlay.hidden=true;
+ loadingOverlay.setAttribute("role","status");
+ loadingOverlay.setAttribute("aria-live","polite");
+ loadingOverlay.innerHTML=`
+   <div class="raw-v583-opening-card">
+     <span class="raw-v583-spinner" aria-hidden="true"></span>
+     <strong id="rawV583OpeningTitle">Opening original VST3 editor</strong>
+     <span id="rawV583OpeningDetail">Starting native studio window…</span>
+     <small>ORIGINAL VENDOR VST3 · WINDOWS STUDIO</small>
+   </div>`;
+ document.body.appendChild(loadingOverlay);
+ function openingStage(title,detail){
+   loadingOverlay.hidden=false;
+   loadingOverlay.querySelector("#rawV583OpeningTitle").textContent=title;
+   loadingOverlay.querySelector("#rawV583OpeningDetail").textContent=detail;
+ }
+ function closeOpeningStage(){loadingOverlay.hidden=true;}
  const $=id=>section.querySelector("#"+id);
  const image=$("rawV569Image"),status=$("rawV569Status"),empty=$("rawV569Empty"),viewport=$("rawV572Viewport");
  const led=$("rawV572Led"),fpsLabel=$("rawV572Fps"),latencyLabel=$("rawV572Latency"),resLabel=$("rawV572Resolution"),zoomLabel=$("rawV572Zoom");
@@ -95,7 +116,8 @@
    image.hidden=true;empty.hidden=false;
    empty.textContent="Opening original "+deviceLabels[id]+"…";
    section.classList.add("raw-v581-loading");
-   nativeNotice("⏳ Loading original "+deviceLabels[id]+" VST3 editor…");
+   openingStage("Loading "+deviceLabels[id],"Starting original vendor VST3…");
+   nativeNotice("Loading original "+deviceLabels[id]+" VST3 editor…");
    try{
      const r=await nativeCommand("switch",id);
      if(!r.ok){
@@ -105,6 +127,7 @@
        return;
      }
      setDeviceTitle(id);
+     openingStage("Preparing "+deviceLabels[id],"Sizing and centering the native plugin window…");
      // Windows: keep the ORIGINAL VST3 in its own professional floating window.
      // No duplicate JPEG renderer/pointer bridge locally. Remote Mac still
      // receives the existing protected original window transport.
@@ -126,6 +149,7 @@
        : "Original VST3 host is running, but window setup has not been confirmed. Check Windows Alt+Tab.");
      say(ready?"Floating VST3 ready · "+deviceLabels[id]:"VST3 window readiness not confirmed");
    }finally{
+     closeOpeningStage();
      section.classList.remove("raw-v581-loading");
      switchingDevice=false;
      for(const btn of nativeGroup.querySelectorAll("button"))btn.disabled=false;
@@ -257,7 +281,7 @@
  image.addEventListener("pointerup",end);
  image.addEventListener("pointercancel",end);
  window.addEventListener("blur",release);
- window.addEventListener("beforeunload",()=>{disconnect();focusMode(false);});
+ window.addEventListener("beforeunload",()=>{disconnect();focusMode(false);closeOpeningStage();});
  async function enable(){
    try{
      const info=await window.RAWNative.getRuntimeInfo();
