@@ -7,6 +7,8 @@
 const path = require("node:path");
 const fs = require("node:fs");
 const childProcess = require("node:child_process");
+const {pathToFileURL}=require("node:url");
+function pathToLocalRawIndex(root){return pathToFileURL(path.join(root,"index.html")).href;}
 const HOST_RELATIVE = Object.freeze([".raw-tools","vst3sdk-build","bin","Release","editorhost.exe"]);
 const PLUGIN = "C:\\Program Files\\Common Files\\VST3\\Bettermaker\\MasteringEqualizer.vst3";
 function pilotPaths(root) {
@@ -18,7 +20,7 @@ function isEnabled(env=process.env,platform=process.platform) {
 }
 function createPilot({root,env=process.env,platform=process.platform,exists=fs.existsSync,spawn=childProcess.spawn,
   findVendor=require("./raw-v573-native-inventory.cjs").findOriginalVst3}){
-  let active=null;
+  let active=null,selectedDevice=null;
   function launchDevice(deviceId="bettermaker"){
     if(!["bettermaker","ngBusComp","ngTubeComp"].includes(deviceId))
       return {ok:false,code:"DEVICE_NOT_ALLOWED"};
@@ -31,7 +33,7 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
       return {ok:false,code:"ORIGINAL_VST3_NOT_INSTALLED",deviceId};
     try{
       const child=spawn(host,[plugin],{shell:false,windowsHide:false,stdio:"ignore",detached:false});
-      active=child;
+      active=child;selectedDevice=deviceId;
       // V569 opt-in: brand/size the native HWND AFTER the vendor editor opens.
       // Keep vendor plugin and original V566 standalone launch unchanged.
       if(env.RAW_V569_BRANDED_HOST==="1" && child.pid){
@@ -44,26 +46,46 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
           branding.on("error",()=>{});
         }
       }
-      child.once("error",()=>{if(active===child)active=null;});
-      child.once("exit",()=>{if(active===child)active=null;});
+      child.once("error",()=>{if(active===child){active=null;selectedDevice=null;}});
+      child.once("exit",()=>{if(active===child){active=null;selectedDevice=null;}});
       return {ok:true,code:"HOST_PROCESS_STARTED_NOT_HARDWARE_VERIFIED",pid:child.pid??null};
     }catch{
-      active=null;
+      active=null;selectedDevice=null;
       return {ok:false,code:"HOST_SPAWN_FAILED"};
     }
   }
   function stop(){
     if(!active)return {ok:true,code:"NOT_RUNNING"};
-    try{active.kill();active=null;return {ok:true,code:"STOP_REQUESTED"};}
+    try{active.kill();active=null;selectedDevice=null;return {ok:true,code:"STOP_REQUESTED"};}
     catch{return {ok:false,code:"STOP_FAILED"};}
   }
   const launch=()=>launchDevice("bettermaker");
-  return Object.freeze({launch,launchDevice,stop,paths:pilotPaths(root)});
+  function status(){return {ok:true,deviceId:active&&active.exitCode===null&&!active.killed?selectedDevice:null};}
+  return Object.freeze({launch,launchDevice,stop,status,paths:pilotPaths(root)});
 }
 function installElectronPilot({electron,root,env=process.env,platform=process.platform}){
   if(!isEnabled(env,platform))return false;
-  const {Menu,dialog,BrowserWindow}=electron;
+  const {Menu,dialog,BrowserWindow,ipcMain}=electron;
   const pilot=createPilot({root,env,platform});
+  // V576: local Windows RAW-only selection. Neither arbitrary plugin paths nor
+  // operating-system processes can be supplied from a renderer.
+  if(ipcMain){
+    const rawIndex=pathToLocalRawIndex(root);
+    ipcMain.handle("raw-v576-studio-device",(event,command,deviceId)=>{
+      const owner=BrowserWindow.fromWebContents(event.sender);
+      const source=event.sender.getURL().split(/[?#]/)[0];
+      if(!owner||owner.isDestroyed()||owner.webContents!==event.sender||source!==rawIndex)
+        return {ok:false,code:"UNTRUSTED_RENDERER"};
+      if(command==="status")return pilot.status();
+      if(command==="stop")return pilot.stop();
+      if(command==="launch"){
+        if(!["bettermaker","ngBusComp","ngTubeComp"].includes(deviceId))
+          return {ok:false,code:"DEVICE_NOT_ALLOWED"};
+        return pilot.launchDevice(deviceId);
+      }
+      return {ok:false,code:"INVALID_COMMAND"};
+    });
+  }
   const template=[
     {label:"RAW Native VST3 Pilot",submenu:[
       {label:"Open Original Bettermaker (LOCAL TEST)",click:()=>{
