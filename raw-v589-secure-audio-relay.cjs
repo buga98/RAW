@@ -15,9 +15,16 @@ const SESSION=/^[a-zA-Z0-9_-]{10,80}$/;
 const HEX=/^[a-f0-9]{64}$/;
 function secret(v){return typeof v==="string"&&/^[A-Za-z0-9_-]{43,256}$/.test(v);}
 function validConfig(o){
- if(!secret(o.clientToken)||!secret(o.studioToken)||o.clientToken===o.studioToken)
-  throw Error("TWO_DISTINCT_STRONG_TOKENS_REQUIRED");
- if(!SESSION.test(o.sessionId))throw Error("INVALID_SESSION_ID");
+ if(o.access){
+  if(typeof o.access.issue!=="function"||
+   typeof o.access.authorizeUpload!=="function"||
+   typeof o.access.authorizeStudio!=="function")
+   throw Error("INVALID_LEASE_ACCESS_ADAPTER");
+ }else{
+  if(!secret(o.clientToken)||!secret(o.studioToken)||o.clientToken===o.studioToken)
+   throw Error("TWO_DISTINCT_STRONG_TOKENS_REQUIRED");
+  if(!SESSION.test(o.sessionId))throw Error("INVALID_SESSION_ID");
+ }
  if(!path.isAbsolute(o.storageDir))throw Error("ABSOLUTE_STORAGE_DIR_REQUIRED");
 }
 function auth(header,token){
@@ -36,19 +43,54 @@ function safeName(raw){
   raw==="."||raw===".."||raw.includes("..")||/[\/\\]/.test(raw))return null;
  return raw;
 }
-function makeRelay({clientToken,studioToken,sessionId,storageDir,maxBytes=MAX_BYTES}){
- validConfig({clientToken,studioToken,sessionId,storageDir});
+function makeRelay({clientToken,studioToken,sessionId,storageDir,maxBytes=MAX_BYTES,access=null}){
+ validConfig({clientToken,studioToken,sessionId,storageDir,access});
  if(!Number.isSafeInteger(maxBytes)||maxBytes<44||maxBytes>MAX_BYTES)throw Error("INVALID_MAX_BYTES");
  let state=null,uploading=false; // single active pilot, never replace unacknowledged audio
  const server=http.createServer(async(req,res)=>{
   const url=req.url||"";
+  if(access&&req.method==="POST"&&url==="/v590/grants"){
+   let body="",data;
+   try{
+    if(Number(req.headers["content-length"])>10240)
+     return response(res,413,{ok:false,code:"REQUEST_TOO_LARGE"});
+    for await(const chunk of req){
+     body+=chunk;
+     if(body.length>10240)throw Error("REQUEST_TOO_LARGE");
+    }
+    data=JSON.parse(body);
+    if(!data||typeof data!=="object"||Array.isArray(data))
+     throw Error("INVALID_GRANT_REQUEST");
+    const result=await access.issue({idToken:data.idToken,sessionId:data.sessionId});
+    return response(res,201,{ok:true,...result});
+   }catch(error){return response(res,error.status||400,{ok:false,
+    code:error.code||"INVALID_GRANT_REQUEST"});}
+  }
   if(!url.startsWith("/v589/"))return response(res,404,{ok:false,code:"NOT_FOUND"});
-  const role=auth(req.headers.authorization,clientToken)?"client":
-    auth(req.headers.authorization,studioToken)?"studio":null;
-  if(!role)return response(res,401,{ok:false,code:"UNAUTHORIZED"});
-  if(req.method==="POST"&&url==="/v589/upload"){
+  const isUpload=req.method==="POST"&&url==="/v589/upload";
+  let role;
+  if(access){
+   try{
+    if(isUpload){
+     await access.authorizeUpload(req.headers.authorization,req.headers["x-raw-session-id"]);
+     role="client";
+    }else{
+     await access.authorizeStudio(req.headers.authorization,{
+      ...(state?{sessionId:state.sessionId}:{})});
+     role="studio";
+    }
+   }catch(error){
+    return response(res,error.status||403,{ok:false,code:error.code||"ACCESS_DENIED"});
+   }
+  }else{
+   role=auth(req.headers.authorization,clientToken)?"client":
+     auth(req.headers.authorization,studioToken)?"studio":null;
+   if(!role)return response(res,401,{ok:false,code:"UNAUTHORIZED"});
+  }
+  if(isUpload){
    if(role!=="client")return response(res,403,{ok:false,code:"WRONG_ROLE"});
-   if(req.headers["x-raw-session-id"]!==sessionId)return response(res,403,{ok:false,code:"WRONG_SESSION"});
+   if(!access&&req.headers["x-raw-session-id"]!==sessionId)
+    return response(res,403,{ok:false,code:"WRONG_SESSION"});
    const name=safeName(req.headers["x-raw-filename"]),sha=req.headers["x-raw-sha256"];
    const size=Number(req.headers["content-length"]);
    if(!name||!HEX.test(sha||"")||!Number.isSafeInteger(size)||size<44||size>maxBytes)
@@ -71,8 +113,12 @@ function makeRelay({clientToken,studioToken,sessionId,storageDir,maxBytes=MAX_BY
     }});
     await pipeline(req,verify,out);
     if(received!==size||digest.digest("hex")!==sha)throw Error("HASH_OR_SIZE_MISMATCH");
+    // Prevent an upload started under a lease that was revoked mid-stream
+    // from becoming a published job. Grants are checked at BOTH boundaries.
+    if(access)await access.authorizeUpload(req.headers.authorization,req.headers["x-raw-session-id"]);
     await fsp.rename(tmp,final);
-    state={jobId,sessionId,name,sha256:sha,size,filepath:final,delivered:false};
+    state={jobId,sessionId:access?req.headers["x-raw-session-id"]:sessionId,
+     name,sha256:sha,size,filepath:final,delivered:false};
     response(res,201,{ok:true,jobId,sha256:sha,size});
    }catch(error){
     await fsp.rm(tmp,{force:true}).catch(()=>{});
