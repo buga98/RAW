@@ -8,8 +8,8 @@ const DEFAULT_ROOT="C:\\Program Files\\Common Files\\VST3";
 const IDS=Object.freeze(["bettermaker","ngBusComp","ngTubeComp"]);
 function classify(name){
  const n=String(name).toLowerCase();
- if(n.includes("ngbuscomp"))return "ngBusComp";
- if(n.includes("ngtubecomp"))return "ngTubeComp";
+ if(n.includes("ngbuscomp")||n.includes("ngbus_compressor"))return "ngBusComp";
+ if(n.includes("ngtubecomp")||n.includes("ngtube_comp"))return "ngTubeComp";
  if(n.includes("bettermaker")||n.includes("masteringequalizer"))return "bettermaker";
  return null;
 }
