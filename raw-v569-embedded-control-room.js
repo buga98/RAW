@@ -27,6 +27,7 @@
    <button type="button" data-native-device="ngBusComp">WesAudio ngBusComp</button>
    <button type="button" data-native-device="ngTubeComp">WesAudio ngTubeComp</button>
    <button type="button" id="rawV576Stop" class="ghost-btn">Close Plugin</button>
+   <button type="button" id="rawV585Check" class="ghost-btn">Check studio readiness</button>
    <button type="button" id="rawV579DigitalToggle" class="ghost-btn" hidden>Show Digital Demo Rack</button>
  </div>
  <div id="rawV576NativeMessage" class="raw-v576-message" hidden role="status"></div>
@@ -99,6 +100,29 @@
    ngBusComp:"WesAudio ngBusComp",
    ngTubeComp:"WesAudio ngTubeComp"
  });
+ async function checkStudioReadiness(){
+   if(!windowsStudio||switchingDevice)return;
+   const button=$("rawV585Check");
+   button.disabled=true;
+   try{
+     const [inventory,status]=await Promise.all([
+       nativeCommand("inventory"),nativeCommand("status")
+     ]);
+     if(!inventory?.ok||!status?.ok){
+       nativeNotice("Studio check failed: "+(inventory?.code||status?.code||"UNAVAILABLE"));
+       return;
+     }
+     const devices=Array.isArray(inventory.devices)?inventory.devices:[];
+     const summary=Object.keys(deviceLabels).map(id=>{
+       const installed=devices.find(d=>d.id===id)?.originalVst3Installed===true;
+       const active=status.deviceId===id;
+       return deviceLabels[id]+": "+(installed?"VST3 installed":"VST3 missing")+
+         (active?(status.editorReady?" · window ready":status.editorError?" · window error":" · opening"):" · not open");
+     });
+     nativeNotice(summary.join(" | ")+" · AUDIO ROUTING / HARDWARE NOT VERIFIED");
+   }finally{button.disabled=false;}
+ }
+ $("rawV585Check").addEventListener("click",()=>void checkStudioReadiness());
  let switchingDevice=false,activeDeviceId=null;
  function setDeviceTitle(id){
    activeDeviceId=id||null;

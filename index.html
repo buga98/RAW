@@ -387,7 +387,11 @@ const auth = getAuth(appFirebase);
 auth.languageCode = "hr"; // Prepare Firebase default noreply template in Croatian
 // The Electron main process passes testMode=1 only when RAW_TEST_MODE=1.
 // Local testing never writes sessions, uploads, hardware state, or credits.
-const TEST_MODE = (await window.RAWNative?.getRuntimeInfo?.())?.testMode === true;
+const rawStudioRuntimeInfo = await window.RAWNative?.getRuntimeInfo?.();
+const TEST_MODE = rawStudioRuntimeInfo?.testMode === true;
+// V585: studio operator mode hides labs by default. This is presentation only;
+// original developer auth/claims remain independently required when enabled.
+const RAW_DEVELOPER_UI_ENABLED = rawStudioRuntimeInfo?.developerUiEnabled === true;
 // Dedicated in-memory token simulator, attached ONLY in verified owner LOCAL TEST.
 const rawWalletLabV534=window.RAWWalletLabV534?.mount?.(document,{testMode:TEST_MODE});
 const localTestSessions = [];
@@ -402,7 +406,7 @@ const developerScreen = document.getElementById("developer");
 // gateway credentials or active simulator panels.
 const developerUiTemplates={diagnostics:null,daw:null};
 function developerAllowed() {
-  return TEST_MODE && developerGranted && currentUser?.emailVerified === true &&
+  return RAW_DEVELOPER_UI_ENABLED && TEST_MODE && developerGranted && currentUser?.emailVerified === true &&
     String(currentUser?.email||"").trim().toLowerCase() === DEVELOPER_EMAIL;
 }
 function updateDeveloperUi() {
