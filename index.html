@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="raw-v5-autosave.css" />
   <link rel="stylesheet" href="raw-studio-ux-v513.css" />
   <link rel="stylesheet" href="raw-v587-studio-workflow.css" />
+  <link rel="stylesheet" href="raw-v588-visible-timeline.css" />
   <link rel="stylesheet" href="raw-wallet-lab-v534.css" />
 </head>
 <body>
@@ -265,6 +266,7 @@
         </div>
 
         <div id="pluginHost"></div>
+        <div id="rawV588TimelineHost" aria-label="Studio source waveform and timeline"></div>
       </section>
       <section id="projects" class="screen" aria-label="Moji RAW projekti">
         <div class="screen-head"><div><h2>Moji projekti</h2>
@@ -651,9 +653,9 @@ window.goTo = function(screenId) {
   document.querySelectorAll(".tab").forEach(t => {
     t.classList.toggle("active", t.dataset.screen === screenId);
   });
-  // Explicitly hide the viewport-fixed audio dock outside Control Room.
-  // Prevent stale compositor layers from blocking the login inputs.
-  const audioDock=pluginHost.querySelector("#rawAudioDock");
+  // Hide even the independent native timeline outside Control Room.
+  // Its own host is outside the simulated rack to remain visible in studio.
+  const audioDock=document.getElementById("rawAudioDock");
   if(audioDock)audioDock.hidden=screenId!=="plugin";
   window.RAWAudioDockV516?.update?.();
   if(screenId==="login"){
@@ -685,6 +687,7 @@ window.goTo = function(screenId) {
   // silently erase a just-applied Project Recall (e.g. EQ1 160 Hz -> 132 Hz).
   // New sessions/chain edits invoke renderPlugin() explicitly as before.
   if (screenId === "plugin" && !pluginHost.querySelector(".chain-control")) renderPlugin();
+  if(screenId==="plugin")ensureNativeStudioTimeline();
   // renderPlugin() can run before Control Room becomes visible (new session).
   // Absolute-positioned, scaled rack panels measure 0px while hidden.
   // Refit only after activation; never rebuild models on navigation/recall.
@@ -1462,6 +1465,88 @@ function mountDigitalPremaster(){
    scroller:document.querySelector(".main")
  });
 }
+
+// RAW V5.88: the original waveform was a CHILD OF #pluginHost,
+// which native-studio CSS hides. Mount the SAME WaveSurfer transport
+// outside the hidden virtual rack so the native Control Room always
+// has a real, visible timeline, even before a rack session exists.
+function ensureNativeStudioTimeline(){
+  if(!TEST_MODE)return;
+  const host=document.getElementById("rawV588TimelineHost");
+  if(!host)return;
+  let dock=pluginHost.querySelector("#rawAudioDock");
+  if(dock){
+    const stale=host.querySelector("#rawAudioDock");
+    if(stale&&stale!==dock)stale.remove();
+    host.appendChild(dock);
+    dock.hidden=false;
+    dock.classList.remove("minimized");
+    return;
+  }
+  if(host.querySelector("#rawAudioDock"))return;
+  host.innerHTML=`
+    <div class="audio-region-panel raw-v588-native-timeline" id="rawAudioDock" aria-label="Source audio waveform and timeline">
+      <div class="audio-region-head">
+        <div><strong>STUDIO TIMELINE · SOURCE WAV</strong>
+          <span class="file-pill">Choose WAV, AIFF or MP3 to preview</span>
+        </div>
+        <div class="audio-dock-actions">
+          <label class="ghost-btn raw-v588-pick">OPEN AUDIO
+            <input id="rawV588SourceInput" type="file" accept=".wav,.wave,.aif,.aiff,.mp3,audio/*" hidden>
+          </label>
+          <select id="rawLocalExportBits" title="Source PCM bit depth" aria-label="Source PCM export bit depth">
+            <option value="24">24-bit WAV</option><option value="16">16-bit WAV</option>
+          </select>
+          <button type="button" class="ghost-btn" id="rawLocalExportButton" onclick="downloadLocalSourceRegionWav()">EXPORT SOURCE WAV</button>
+        </div>
+      </div>
+      <p class="raw-local-export-status" id="rawLocalExportStatus">LOCAL SOURCE PREVIEW · NOT PROCESSED MASTER</p>
+      <div id="rawAudioDockBody">
+        <div id="waveTimeline" class="wave-timeline"></div>
+        <div id="waveform" class="waveform"></div>
+        <div class="region-info">
+          <div><small>START</small><strong id="regionStart">0:00.000</strong></div>
+          <div><small>DURATION</small><strong id="regionDuration">0:00.000</strong></div>
+          <div><small>END</small><strong id="regionEnd">0:00.000</strong></div>
+        </div>
+        <div class="transport">
+          <button type="button" class="transport-btn" onclick="rawV588PlayPause()">▶ / ❚❚</button>
+          <button type="button" class="transport-btn" onclick="stopWave()">■</button>
+          <button type="button" class="transport-btn" onclick="skipWave(-5)">⏮</button>
+          <button type="button" class="transport-btn" onclick="skipWave(5)">⏭</button>
+          <div class="transport-time" id="playheadTime">0:00.000</div>
+          <button type="button" class="transport-btn" onclick="zoomWave(-20)">−</button>
+          <button type="button" class="transport-btn" onclick="zoomWave(20)">+</button>
+          <button type="button" class="ghost-btn" onclick="loopRegion()">LOOP REGION</button>
+        </div>
+      </div>
+    </div>`;
+  const input=host.querySelector("#rawV588SourceInput");
+  input.addEventListener("change",()=>{
+    const file=input.files?.[0];
+    input.value="";
+    if(!file)return;
+    const valid=/\.(wav|wave|aif|aiff|mp3)$/i.test(file.name);
+    if(!valid||file.size<1||file.size>128*1024*1024){
+      host.querySelector("#rawLocalExportStatus").textContent="Choose supported audio up to 128 MiB.";
+      return;
+    }
+    uploadedFiles=[file]; // local TEST only: no server upload and no billing
+    host.querySelector(".file-pill").textContent="♫ "+file.name;
+    initWaveform(file);
+    host.querySelector("#rawLocalExportStatus").textContent="SOURCE LOADED · choose region on timeline · no analog processing";
+  });
+  const first=uploadedFiles[0];
+  if(first){host.querySelector(".file-pill").textContent="♫ "+first.name;initWaveform(first);}
+}
+// Preview playback is local and does not start the unverified studio
+// session billing timer. Physical processing still requires a real engine.
+window.rawV588PlayPause=async function(){
+  if(!waveSurfer)return;
+  await resumeDemoAudioEngine();
+  waveSurfer.playPause();
+};
+
 function renderPlugin() {
   window.RAWAudioDockV516?.stop?.();
   window.RAWDigitalPremasterV59UI?.detach?.();
@@ -1606,7 +1691,7 @@ function renderPlugin() {
         </div>
 
         <div class="transport">
-          <button class="transport-btn" onclick="playPauseWave()">▶</button>
+          <button class="transport-btn" onclick="rawV588PlayPause()">▶</button>
           <button class="transport-btn" onclick="stopWave()">■</button>
           <button class="transport-btn" onclick="skipWave(-5)">⏮</button>
           <button class="transport-btn" onclick="skipWave(5)">⏭</button>
@@ -1847,6 +1932,7 @@ window.RAWAudioDockV516?.bind?.({
  dock:sourceDock,mastering:pluginHost.querySelector("#rawDigitalPremasterV59"),
  scroller:document.querySelector(".main")
 });
+if(TEST_MODE)ensureNativeStudioTimeline();
 initWaveform(firstAudioFile);
 }
 window.renderSessions = async function() {

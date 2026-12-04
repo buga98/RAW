@@ -1,0 +1,22 @@
+
+/* RAW V5.88: source timeline is a first-class Control Room panel.
+ * #pluginHost is intentionally hidden in native mode; this sibling is not. */
+#rawV588TimelineHost{display:block;width:100%;margin:16px 0 24px;min-width:0}
+#rawV588TimelineHost:empty{display:none}
+#rawV588TimelineHost #rawAudioDock{position:relative!important;inset:auto!important;
+  width:100%!important;max-width:none!important;min-height:240px;
+  opacity:1!important;visibility:visible!important;transform:none!important;
+  pointer-events:auto!important;display:block!important;z-index:auto!important;
+  border:1px solid rgba(80,204,182,.5);border-radius:16px;padding:18px;
+  background:linear-gradient(145deg,rgba(8,28,40,.98),rgba(7,17,28,.98))}
+#rawV588TimelineHost #rawAudioDock[hidden]{display:none!important}
+#rawV588TimelineHost #rawAudioDock .wave-timeline,
+#rawV588TimelineHost #rawAudioDock .waveform{width:100%;min-height:28px}
+#rawV588TimelineHost .raw-v588-pick{display:inline-flex;align-items:center;
+  cursor:pointer;white-space:nowrap}
+#rawV588TimelineHost .audio-region-head{display:flex;flex-wrap:wrap;
+  align-items:center;justify-content:space-between;gap:12px}
+#rawV588TimelineHost #rawAudioDockBody{display:block!important}
+#rawV588TimelineHost #waveTimeline,#rawV588TimelineHost #waveform{display:block!important;width:100%}
+@media(max-width:720px){#rawV588TimelineHost #rawAudioDock{padding:10px}
+ #rawV588TimelineHost .audio-dock-actions{flex-wrap:wrap}}
