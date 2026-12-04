@@ -13,10 +13,11 @@ test("V578 original plugin is displayed inside RAW with automatic connection and
  assert.match(panel,/rawV578ActiveTitle/);
  assert.match(panel,/raw-studio-select-native-device/);
  assert.match(panel,/nativeCommand\("switch",id\)/);
- assert.match(panel,/await connect\(\)/);
+ assert.match(panel,/raw-v579-floating-mode/);
+ assert.match(panel,/Floating VST3/);
  assert.match(panel,/setDeviceTitle\(id\)/);
  assert.match(panel,/if\(current\.ok&&current\.deviceId&&s\.ok\)void connect\(\)/);
- assert.match(flow,/VIEW ORIGINAL VST3/);
+ assert.match(flow,/OPEN VST3 WINDOW/);
  assert.match(flow,/dispatchEvent\(new CustomEvent\("raw-studio-select-native-device"/);
  assert.match(native,/if\(command==="switch"\)return pilot\.switchDevice\(deviceId\)/);
 });
@@ -26,6 +27,7 @@ test("V578 local vendor switch stops prior EditorHost before launching the selec
  const pilot=createPilot({root:"C:\\RAW",platform:"win32",env:{RAW_TEST_MODE:"1",RAW_V566_NATIVE_PILOT:"1"},
    exists:()=>true,findVendor:id=>id+".vst3",
    spawn:(exe,args)=>{
+     if(exe==="powershell.exe")return new EventEmitter();
      const p=new EventEmitter();
      p.pid=opened.length+1;p.exitCode=null;p.killed=false;
      p.kill=()=>{p.killed=true;p.exitCode=0;opened.push("stop");p.emit("exit",0);return true;};
