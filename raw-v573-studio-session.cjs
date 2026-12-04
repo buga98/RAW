@@ -3,7 +3,7 @@
  */
 "use strict";
 const DEVICES=Object.freeze([
- Object.freeze({id:"bettermaker",name:"Bettermaker Mastering Equalizer",short:"Mastering EQ",rateCentsHour:1800,hardware:"verified-pilot",deviceClass:"EQ",detail:"Original VST3 · Physical control confirmed"}),
+ Object.freeze({id:"bettermaker",name:"Bettermaker Mastering Equalizer",short:"Mastering EQ",rateCentsHour:1800,hardware:"verified-pilot",deviceClass:"EQ",detail:"Original VST3 GUI pilot · physical control and audio routing not verified"}),
  Object.freeze({id:"ngBusComp",name:"WesAudio ngBusComp",short:"Stereo Bus Compressor",rateCentsHour:1500,hardware:"not-verified",deviceClass:"COMP",detail:"Original plugin/hardware integration pending"}),
  Object.freeze({id:"ngTubeComp",name:"WesAudio ngTubeComp",short:"Tube Compressor",rateCentsHour:2300,hardware:"not-verified",deviceClass:"TUBE",detail:"Original plugin/hardware integration pending"})
 ]);
