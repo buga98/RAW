@@ -1,0 +1,38 @@
+name: RAW V587 Studio Workflow Delivery
+on:
+  push:
+    branches:
+      - feature/raw-v587-studio-workflow-cleanup
+  pull_request:
+    paths:
+      - 'raw-v587-*'
+      - 'tests/raw-v587-*'
+      - 'raw-v573-studio-session.cjs'
+      - 'index.html'
+      - '.github/workflows/raw-v587-studio-delivery-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    name: Studio workflow / test credits / safe WAV delivery
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node static syntax checks
+        run: |
+          node --check raw-v587-studio-workflow.js
+          node --check raw-v587-master-delivery.cjs
+          node --check raw-v587-master-download-http.cjs
+          node --check raw-v587-billing-preview.mjs
+      - name: Timeline, WAV transfer and integer test token checks
+        run: node --test tests/raw-v587-studio-workflow-delivery.test.cjs tests/raw-v587-billing-preview.test.mjs tests/raw-v573-studio-session.test.cjs
