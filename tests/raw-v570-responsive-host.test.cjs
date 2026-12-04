@@ -4,12 +4,12 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const load=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
-test("V579 native floating plugin host keeps vendor DPI and size, positions in working area",()=>{
+test("V583 native floating plugin host keeps DPI and adjusts all window sizes in working area",()=>{
  const ps=load("scripts/raw-v569-brand-editorhost.ps1");
  assert.match(ps,/SetProcessDpiAwarenessContext/);
  assert.match(ps,/SetWindowText/);
  assert.match(ps,/WorkingArea/);
- assert.match(ps,/SWP_NOSIZE/);
+ assert.match(ps,/SWP_FRAMECHANGED/);
  assert.match(ps,/ShowWindowAsync/);
  assert.match(ps,/SetWindowPos/);
  assert.doesNotMatch(ps,/\$minimumWidth|\$clampedWidth|1310/);
