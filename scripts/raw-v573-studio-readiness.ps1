@@ -6,8 +6,8 @@ $ErrorActionPreference='Stop'
 $root='C:\Program Files\Common Files\VST3'
 $catalog=@(
  @{ id='bettermaker';label='Bettermaker Mastering Equalizer';pattern='(?i)(bettermaker|masteringequalizer)' },
- @{ id='ngBusComp';label='WesAudio ngBusComp';pattern='(?i)(ngbuscomp)' },
- @{ id='ngTubeComp';label='WesAudio ngTubeComp';pattern='(?i)(ngtubecomp)' }
+ @{ id='ngBusComp';label='WesAudio ngBusComp';pattern='(?i)(ngbuscomp|ngbus_compressor)' },
+ @{ id='ngTubeComp';label='WesAudio ngTubeComp';pattern='(?i)(ngtubecomp|ngtube_comp)' }
 )
 $files=@()
 if(Test-Path -LiteralPath $root){
