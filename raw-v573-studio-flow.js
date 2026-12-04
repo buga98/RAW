@@ -82,8 +82,8 @@
    const control=document.getElementById("rawV569NativePanel");
    if(control&&!control.hidden){
      control.scrollIntoView({behavior:"smooth",block:"start"});
-     control.querySelector("#rawV569Connect")?.focus({preventScroll:true});
-   }else setNotice("Original Bettermaker viewer requires a connected Mac RAW client (port 7099).");
+     control.querySelector(window.rawV578LocalStudio?"[data-native-device]":"#rawV569Connect")?.focus({preventScroll:true});
+   }else setNotice("Original VST3 windows require a Windows Studio host or an authenticated remote connection.");
  });
  async function scanPlugins(){
    if(!window.RAWNative?.remoteV567)return setNotice("Studio client not configured");
@@ -164,9 +164,9 @@
        controls.append(b);
      }
      const open=document.createElement("button");
-     open.type="button";open.textContent="VIEW ORIGINAL VST3";
+     open.type="button";open.textContent="OPEN VST3 WINDOW";
      open.className="raw-v578-open-original";
-     open.title="View the installed original vendor plugin, not a digital simulation";
+     open.title="Open the installed original vendor VST3 in its own floating Windows window";
      open.addEventListener("click",()=>{
        const control=document.getElementById("rawV569NativePanel");
        if(!control||control.hidden){
