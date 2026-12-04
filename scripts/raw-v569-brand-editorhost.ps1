@@ -53,18 +53,75 @@ for($attempt=0;$attempt -lt 100;$attempt++){
   $screen=[System.Windows.Forms.Screen]::FromHandle($hwnd).WorkingArea
   $width=[Math]::Max(1,$rect.Right-$rect.Left)
   $height=[Math]::Max(1,$rect.Bottom-$rect.Top)
+  # V580: restore ONLY the previous coordinates of this allowlisted vendor
+  # editor. Window dimensions always belong to the original VST3 vendor.
+  # One file per device avoids inter-process updates clobbering other devices.
+  $layoutDir=Join-Path $env:LOCALAPPDATA 'RAW\\plugin-windows'
+  $layoutFile=Join-Path $layoutDir ($DeviceId+'.json')
+  $saved=$null
+  if(Test-Path -LiteralPath $layoutFile){
+    try{
+      $saved=Get-Content -LiteralPath $layoutFile -Raw | ConvertFrom-Json
+    }catch{ $saved=$null }
+  }
   # Center within usable Windows work area; preserve vendor-controlled native
   # width/height and top-level HWND styling. Windows taskbar remains accessible.
   # On small screens, keep top-left accessible: vendor plugin zoom (e.g. WesAudio
   # 100% dropdown) must do any actual scaling to avoid cut-off/incorrect clicks.
   $left=$screen.Left+[Math]::Max(0,[Math]::Floor(($screen.Width-$width)/2))
   $top=$screen.Top+[Math]::Max(0,[Math]::Floor(($screen.Height-$height)/2))
+  # Do not restore an inaccessible window after disconnecting an external
+  # monitor. Require an 80px visible grab area on an attached display.
+  if($null -ne $saved -and $null -ne $saved.left -and $null -ne $saved.top){
+    try{
+      $x=[int]$saved.left; $y=[int]$saved.top
+      $visible=$false
+      foreach($display in [System.Windows.Forms.Screen]::AllScreens){
+        $area=$display.WorkingArea
+        if(($x+80) -gt $area.Left -and $x -lt ($area.Right-80) -and
+           ($y+80) -gt $area.Top -and $y -lt ($area.Bottom-80)){
+          $visible=$true; break
+        }
+      }
+      if($visible){$left=$x;$top=$y}
+    }catch{}
+  }
   # SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW
   [void][RawV579FloatingEditor]::ShowWindowAsync($hwnd,9)
   [void][RawV579FloatingEditor]::SetWindowPos(
      $hwnd,[IntPtr]::Zero,$left,$top,0,0,0x0055)
   # Best effort: Windows foreground focus protection may refuse this request.
   [void][RawV579FloatingEditor]::SetForegroundWindow($hwnd)
+  # Track user drag moves while EditorHost is open; save only the top-left.
+  # Never persist raw audio, plugin settings, tokens, or arbitrary window data.
+  # Ignore stale handles and stop when this specific process exits.
+  $initialStart=$p.StartTime
+  $lastSaved=''
+  while($true){
+    Start-Sleep -Milliseconds 900
+    $current=Get-Process -Id $TargetProcessId -ErrorAction SilentlyContinue
+    if(-not $current){break}
+    try{if($current.StartTime -ne $initialStart){break}}catch{break}
+    $current.Refresh()
+    $currentHwnd=$current.MainWindowHandle
+    if($currentHwnd -eq [IntPtr]::Zero){continue}
+    $currentRect=[RawV579FloatingEditor+RECT]::new()
+    if(-not [RawV579FloatingEditor]::GetWindowRect($currentHwnd,[ref]$currentRect)){continue}
+    $loc=([string]$currentRect.Left)+','+([string]$currentRect.Top)
+    if($loc -eq $lastSaved){continue}
+    try{
+      if(-not (Test-Path -LiteralPath $layoutDir)){
+        [void](New-Item -ItemType Directory -Path $layoutDir -Force)
+      }
+      $payload=@{left=$currentRect.Left;top=$currentRect.Top} | ConvertTo-Json -Compress
+      $temp=Join-Path $layoutDir ($DeviceId+'.tmp')
+      Set-Content -LiteralPath $temp -Value $payload -Encoding UTF8
+      Move-Item -LiteralPath $temp -Destination $layoutFile -Force
+      $lastSaved=$loc
+    }catch{
+      # Layout persistence must never interrupt the real vendor editor.
+    }
+  }
   exit 0
 }
 throw 'EDITORHOST_WINDOW_TIMEOUT'
