@@ -59,9 +59,41 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
     try{active.kill();active=null;selectedDevice=null;return {ok:true,code:"STOP_REQUESTED"};}
     catch{return {ok:false,code:"STOP_FAILED"};}
   }
+  // Atomic local switch: do not confuse old and new EditorHost capture windows.
+  // Never starts a second native editor before the previous process has exited.
+  let switching=null;
+  async function switchDevice(id){
+    if(!["bettermaker","ngBusComp","ngTubeComp"].includes(id))
+      return {ok:false,code:"DEVICE_NOT_ALLOWED"};
+    if(switching)return {ok:false,code:"PLUGIN_SWITCH_IN_PROGRESS"};
+    const run=async()=>{
+      if(active&&active.exitCode===null&&!active.killed&&selectedDevice===id)
+        return {ok:true,code:"HOST_ALREADY_SELECTED",deviceId:id};
+      const previous=active;
+      if(previous&&previous.exitCode===null&&!previous.killed){
+        const exited=new Promise(resolve=>{
+          let finished=false;
+          const complete=()=>{if(!finished){finished=true;resolve(true);}};
+          previous.once("exit",complete);
+          previous.once("error",complete);
+        });
+        try{previous.kill();}catch{return {ok:false,code:"HOST_STOP_FAILED"};}
+        const completed=await Promise.race([
+          exited,
+          new Promise(resolve=>setTimeout(()=>resolve(false),1800))
+        ]);
+        if(!completed)return {ok:false,code:"HOST_EXIT_TIMEOUT"};
+        if(active===previous){active=null;selectedDevice=null;}
+      }
+      const launched=launchDevice(id);
+      return launched.ok?{...launched,deviceId:id}:launched;
+    };
+    switching=run();
+    try{return await switching;}finally{switching=null;}
+  }
   const launch=()=>launchDevice("bettermaker");
   function status(){return {ok:true,deviceId:active&&active.exitCode===null&&!active.killed?selectedDevice:null};}
-  return Object.freeze({launch,launchDevice,stop,status,paths:pilotPaths(root)});
+  return Object.freeze({launch,launchDevice,switchDevice,stop,status,paths:pilotPaths(root)});
 }
 function installElectronPilot({electron,root,env=process.env,platform=process.platform}){
   if(!isEnabled(env,platform))return false;
@@ -77,6 +109,7 @@ function installElectronPilot({electron,root,env=process.env,platform=process.pl
       if(!owner||owner.isDestroyed()||owner.webContents!==event.sender||source!==rawIndex)
         return {ok:false,code:"UNTRUSTED_RENDERER"};
       if(command==="status")return pilot.status();
+      if(command==="switch")return pilot.switchDevice(deviceId);
       if(command==="stop")return pilot.stop();
       if(command==="launch"){
         if(!["bettermaker","ngBusComp","ngTubeComp"].includes(deviceId))
