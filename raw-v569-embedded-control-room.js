@@ -49,7 +49,7 @@
    <div id="rawV569Empty">Choose a studio processor to view its original vendor editor inside RAW.</div>
    <img id="rawV569Image" alt="Original analog studio device VST3 editor streamed from Windows" draggable="false" hidden>
  </div>
- <div class="raw-v569-foot"><span>SECURE LOCAL PILOT · ACTUAL ANALOG HARDWARE</span>
+ <div class="raw-v569-foot"><span>ORIGINAL VST3 GUI PILOT · AUDIO ROUTING NOT ACTIVE</span>
    <span>VISUAL CONTROL ONLY — AUDIO ENGINE NOT CONNECTED</span></div>`;
  host.parentElement.insertBefore(section,host);
  // V583 native Windows loading overlay. This belongs to RAW's Electron window;

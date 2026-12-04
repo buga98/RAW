@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="raw-digital-premaster-v59.css" />
   <link rel="stylesheet" href="raw-v5-autosave.css" />
   <link rel="stylesheet" href="raw-studio-ux-v513.css" />
+  <link rel="stylesheet" href="raw-v587-studio-workflow.css" />
   <link rel="stylesheet" href="raw-wallet-lab-v534.css" />
 </head>
 <body>
@@ -3467,6 +3468,10 @@ function updateRegionInfo(region) {
   document.getElementById("regionEnd").textContent = formatTime(region.end);
   document.getElementById("regionDuration").textContent =
     formatTime(region.end - region.start);
+  // Publish only timeline coordinates: no audio bytes, tokens or plugin state.
+  window.dispatchEvent(new CustomEvent("raw-source-region-change",{
+    detail:{start:region.start,end:region.end}
+  }));
 }
 
 function formatTime(seconds) {
@@ -4058,5 +4063,6 @@ document.addEventListener("visibilitychange", async () => {
 </script>
   <script src="raw-v569-embedded-control-room.js"></script>
   <script src="raw-v573-studio-flow.js"></script>
+  <script src="raw-v587-studio-workflow.js"></script>
 </body>
 </html>
