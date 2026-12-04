@@ -12,8 +12,8 @@
  section.innerHTML=`
  <div class="raw-v569-toolbar">
    <div class="raw-v572-heading"><span class="raw-v572-live-led" id="rawV572Led"></span>
-     <div><strong>RAW · Bettermaker Mastering Equalizer</strong>
-     <small>ORIGINAL VST3 · REMOTE ANALOG STUDIO</small></div></div>
+     <div><strong id="rawV578ActiveTitle">RAW · Original VST3 Studio Rack</strong>
+     <small id="rawV578ActiveSubtitle">ORIGINAL VENDOR GUI · LOCAL OR REMOTE STUDIO</small></div></div>
    <div class="raw-v569-buttons">
      <span id="rawV569Status" role="status">Studio disconnected</span>
      <button id="rawV572Focus" type="button" class="ghost-btn">Focus Studio</button>
@@ -44,8 +44,8 @@
    </div>
  </div>
  <div class="raw-v569-canvas" id="rawV572Viewport">
-   <div id="rawV569Empty">Connect Studio to view the original Bettermaker hardware editor directly in RAW.</div>
-   <img id="rawV569Image" alt="Original Bettermaker VST3 control window streamed from Windows studio" draggable="false" hidden>
+   <div id="rawV569Empty">Choose a studio processor to view its original vendor editor inside RAW.</div>
+   <img id="rawV569Image" alt="Original analog studio device VST3 editor streamed from Windows" draggable="false" hidden>
  </div>
  <div class="raw-v569-foot"><span>SECURE LOCAL PILOT · ACTUAL ANALOG HARDWARE</span>
    <span>VISUAL CONTROL ONLY — AUDIO ENGINE NOT CONNECTED</span></div>`;
@@ -66,32 +66,64 @@
      btn.classList.toggle("selected",btn.dataset.nativeDevice===id);
    }
  }
- nativeGroup.addEventListener("click",async e=>{
-   const button=e.target.closest("[data-native-device]");
-   if(!button||!windowsStudio)return;
-   const id=button.dataset.nativeDevice;
-   button.disabled=true;
-   const current=await nativeCommand("status");
-   if(current.ok&&current.deviceId===id){
-     updateNativeSelected(id);nativeNotice("This original VST3 is already running. Click Connect Studio to see it inside RAW.");
-   }else if(current.ok&&current.deviceId){
-     nativeNotice("Close the current original VST3 before switching to another hardware editor.");
-   }else{
-     const r=await nativeCommand("launch",id);
-     if(r.ok){
-       updateNativeSelected(id);
-       nativeNotice("Original vendor VST3 host started. Click Connect Studio when its window is visible.");
-     }else nativeNotice((r.code||"VST3_UNAVAILABLE")+
-       (r.code==="ORIGINAL_VST3_NOT_INSTALLED"?" · Install original WesAudio VST3 from wesaudio.com/download first.":""));
+ const deviceLabels=Object.freeze({
+   bettermaker:"Bettermaker Mastering Equalizer",
+   ngBusComp:"WesAudio ngBusComp",
+   ngTubeComp:"WesAudio ngTubeComp"
+ });
+ let switchingDevice=false,activeDeviceId=null;
+ function setDeviceTitle(id){
+   activeDeviceId=id||null;
+   $("rawV578ActiveTitle").textContent=id?"RAW · "+deviceLabels[id]:"RAW · Original VST3 Studio Rack";
+   $("rawV578ActiveSubtitle").textContent=
+     "ORIGINAL VST3 · "+(windowsStudio?"WINDOWS STUDIO LOCAL TEST":"REMOTE STUDIO VIEW");
+   image.alt=id?"Original "+deviceLabels[id]+" VST3 vendor GUI":"Original studio VST3 vendor GUI";
+   updateNativeSelected(id);
+ }
+ async function selectNativeDevice(id){
+   if(!windowsStudio||!deviceLabels[id]||switchingDevice)return;
+   switchingDevice=true;
+   for(const btn of nativeGroup.querySelectorAll("button"))btn.disabled=true;
+   disconnect();
+   image.hidden=true;empty.hidden=false;
+   empty.textContent="Opening original "+deviceLabels[id]+"…";
+   nativeNotice("Switching to original "+deviceLabels[id]+" vendor VST3…");
+   try{
+     const r=await nativeCommand("switch",id);
+     if(!r.ok){
+       nativeNotice((r.code||"VST3_UNAVAILABLE")+
+         (r.code==="ORIGINAL_VST3_NOT_INSTALLED"?" · Original vendor VST3 missing.":""));
+       empty.textContent="Plugin did not open: "+(r.code||"UNKNOWN_ERROR");
+       return;
+     }
+     setDeviceTitle(id);
+     nativeNotice("Original "+deviceLabels[id]+" selected · loading live studio image.");
+     // No second Connect click: request frames as the native host becomes visible.
+     await connect();
+     section.scrollIntoView({behavior:"smooth",block:"start"});
+   }finally{
+     switchingDevice=false;
+     for(const btn of nativeGroup.querySelectorAll("button"))btn.disabled=false;
    }
-   button.disabled=false;
+ }
+ nativeGroup.addEventListener("click",e=>{
+   const button=e.target.closest("[data-native-device]");
+   if(button&&windowsStudio)void selectNativeDevice(button.dataset.nativeDevice);
  });
  $("rawV576Stop").addEventListener("click",async()=>{
-   if(!windowsStudio)return;
+   if(!windowsStudio||switchingDevice)return;
    disconnect();
    const r=await nativeCommand("stop");
-   if(r.ok){updateNativeSelected(null);nativeNotice("Native plugin host close requested.");}
+   if(r.ok){setDeviceTitle(null);image.hidden=true;empty.hidden=false;
+     empty.textContent="Choose a processor above to load its original VST3 editor.";
+     nativeNotice("Native editor closed · select another studio processor.");}
    else nativeNotice(r.code||"Unable to close native host");
+ });
+ // One integration point for the Studio Session chain and the native VST3 rack.
+ // Allowed device IDs are also checked in the Electron main process.
+ window.addEventListener("raw-studio-select-native-device",e=>{
+   if(windowsStudio&&deviceLabels[e.detail?.deviceId])
+     void selectNativeDevice(e.detail.deviceId);
  });
 
  let last={x:.5,y:.5},seq=0,zoom=0,originalWidth=1280,frameTimes=[],pointerChain=Promise.resolve(),lastMove=0;
@@ -133,7 +165,12 @@
    try{
      const r=await call({kind:"frame"});
      if(session!==seq||!connected)return;
-     if(!r.ok){say(r.code||"Studio unavailable");led.classList.remove("connected");return;}
+     if(!r.ok){
+       say(r.code||"Studio unavailable");led.classList.remove("connected");
+       // A just-launched original VST3 may need time to create its native HWND.
+       // Keep retrying within the session; do not require a second Connect click.
+       return;
+     }
      image.src="data:image/jpeg;base64,"+r.image;
      originalWidth=r.width;
      if(image.hidden){image.hidden=false;empty.hidden=true;}
@@ -205,7 +242,7 @@
      if(info.runtimePlatform==="win32"&&!info.remotePilotEnabled)return;
      if(windowsStudio){
        const r=await nativeCommand("status");
-       updateNativeSelected(r.deviceId);
+       setDeviceTitle(r.deviceId);
        nativeNotice(r.deviceId?
          "Studio native editor running: "+r.deviceId+" · click Connect Studio to view it here":
          "Select an original VST3 processor to launch it on this Windows PC.");
@@ -219,6 +256,10 @@
      }
      const s=await call({kind:"status"});
      say(s.ok?"Studio ready · click Connect":"Studio offline · check SSH tunnel");
+     if(windowsStudio){
+       const current=await nativeCommand("status");
+       if(current.ok&&current.deviceId&&s.ok)void connect();
+     }
    }catch{say("Studio setup unavailable");}
  }
  void enable();
