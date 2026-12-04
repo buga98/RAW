@@ -4,15 +4,15 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const load=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
-test("V570 native plugin host starts content-fit, DPI aware and stays resizable",()=>{
+test("V579 native floating plugin host uses vendor DPI/size and stays on screen",()=>{
  const ps=load("scripts/raw-v569-brand-editorhost.ps1");
- assert.match(ps,/SetProcessDpiAwarenessContext/);
+ assert.match(ps,/ValidateSet\(\x27bettermaker\x27,\x27ngBusComp\x27,\x27ngTubeComp\x27\)/);
  assert.match(ps,/SetWindowText\(\$hwnd,'RAW - Remote Audio Workstation'\)/);
- assert.match(ps,/\$width=\[Math\]::Min\(1310,/);
- assert.match(ps,/\$minimumWidth=\[Math\]::Min\(1260,/);
- assert.match(ps,/\$newStyle=\$style -bor/);
+ assert.match(ps,/Screen\]::FromHandle\(\$hwnd\)\.WorkingArea/);
+ assert.doesNotMatch(ps,/\$minimumWidth/);
+ assert.match(ps,/SWP_NOSIZE/);
  assert.match(ps,/SetWindowPos/);
- assert.match(ps,/Start-Sleep -Milliseconds 350/);
+ assert.match(ps,/ShowWindowAsync/);
  assert.doesNotMatch(ps,/\$newStyle=\$style -band/);
 });
 test("V570 Control Room scales remote image with aspect ratio and hides pilot on Windows host",()=>{
