@@ -39,12 +39,22 @@ function createWindow(){
   win.webContents.on("will-navigate",(event,url)=>{
     if(!isLocalAppUrl(url))event.preventDefault();
   });
+  // V579: maximize the MAIN RAW workspace, not a kiosk/OS fullscreen.
+  // Taskbar, Alt+Tab and separate native vendor plugin windows stay usable.
+  // Guard flag preserves ordinary desktop beta and remote Mac behavior.
+  if(process.platform==="win32" && process.env.RAW_V579_WINDOWED!=="1"){
+    win.maximize();
+  }
   // Absolute path works both in source checkout and when packed in desktop-beta/app.
   win.loadFile(INDEX_FILE,TEST_MODE?{query:{testMode:"1"}}:undefined);
 }
 ipcMain.handle("raw-runtime-info",event=>({
   testMode:TEST_MODE&&isLocalAppUrl(event.sender.getURL()),
-  localApp:isLocalAppUrl(event.sender.getURL())
+  localApp:isLocalAppUrl(event.sender.getURL()),
+  runtimePlatform:process.platform,
+  localStudioNativeEnabled:process.platform==="win32" && TEST_MODE && process.env.RAW_V566_NATIVE_PILOT==="1" && process.env.RAW_DESKTOP_BETA!=="1",
+  remotePilotEnabled: TEST_MODE && process.env.RAW_V567_REMOTE_PILOT==="1" &&
+    process.env.RAW_DESKTOP_BETA!=="1" && /^[A-Za-z0-9_-]{32,256}$/.test(process.env.RAW_V567_TOKEN||"")
 }));
 ipcMain.handle("raw-restore-login-focus",event=>{
   const sender=event?.sender;
@@ -72,6 +82,28 @@ ipcMain.handle("open-plugin-session",async event=>{
     child.once("error",()=>resolve({ok:false,code:"STUDIO_LAUNCH_FAILED"}));
     child.once("spawn",()=>{child.unref();resolve({ok:true,status:"process-started-not-DAW-confirmed"});});
   });
+});
+// V5.73 Studio Session laboratory. Isolated demo credit, reservation and rack state.
+// No Firebase writes, no Stripe, no physical hardware or audio dispatch.
+let rawV573Session=null;
+ipcMain.handle("raw-v573-studio-session",(event,command,arg)=>{
+  const sender=event?.sender;
+  const owner=sender?BrowserWindow.fromWebContents(sender):null;
+  if(!TEST_MODE||process.env.RAW_DESKTOP_BETA==="1"||!owner||
+     owner.isDestroyed()||!isLocalAppUrl(sender.getURL()))
+    return {ok:false,code:"LOCAL_TEST_ONLY"};
+  if(typeof command!=="string"||!new Set([
+    "status","configure","fund","reserve","start","pause","end","reset"
+  ]).has(command))return {ok:false,code:"INVALID_COMMAND"};
+  try{
+    if(!rawV573Session){
+      rawV573Session=require("./raw-v573-studio-session.cjs").createStudioSession();
+    }
+    const result=rawV573Session.command(command,arg);
+    return {ok:true,result};
+  }catch(error){
+    return {ok:false,code:String(error?.message||"STUDIO_SESSION_ERROR").slice(0,100)};
+  }
 });
 // Strictly offline, finite diagnostic menu. This never opens a studio adapter.
 const RAW_V5_DIAGNOSTIC_SCENARIOS = new Set([
@@ -124,6 +156,19 @@ app.whenReady().then(()=>{
       : "com.raw.remote-studio"
   );
   createWindow();
+  // V5.67: client-only remote original vendor viewer, authenticated via loopback SSH tunnel.
+  if(process.env.RAW_V567_REMOTE_PILOT==="1"){
+    require("./raw-v567-remote-client.cjs").install({
+      electron:{BrowserWindow,ipcMain,Menu:require("electron").Menu},root:__dirname
+    });
+  }
+  // V5.66: opt-in, local studio-only native VST3 pilot menu. No renderer IPC.
+  if(process.env.RAW_V566_NATIVE_PILOT==="1"){
+    require("./raw-v566-native-pilot.cjs").installElectronPilot({
+      electron:{app,BrowserWindow,ipcMain,Menu:require("electron").Menu,dialog:require("electron").dialog},
+      root:__dirname
+    });
+  }
 });
 app.on("window-all-closed",()=>{if(process.platform!=="darwin")app.quit();});
  // macOS keeps the app in Dock after all windows close. Reopening from Dock

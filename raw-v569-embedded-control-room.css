@@ -1,0 +1,71 @@
+/* RAW V569: dedicated integrated original native Bettermaker viewer, local test only */
+#rawV569NativePanel.raw-v569-panel{margin:14px 0 24px;padding:14px;border:1px solid rgba(95,177,192,.35);border-radius:16px;background:linear-gradient(145deg,#0b1725,#101f31);color:#eaf6ff}
+#rawV569NativePanel[hidden]{display:none!important}
+.raw-v569-toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.raw-v569-toolbar strong{display:block;font-size:15px;letter-spacing:.02em}
+.raw-v569-toolbar small{display:block;margin-top:3px;color:#8da9bc;font-size:12px}
+.raw-v569-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#rawV569Status{font-size:12px;color:#9acecd}
+.raw-v569-canvas{display:flex;align-items:center;justify-content:center;min-height:320px;max-width:100%;padding:10px;border-radius:12px;overflow:auto;background:#06101b;border:1px solid rgba(96,142,167,.3)}
+#rawV569Empty{padding:80px 18px;text-align:center;color:#abc3d2;line-height:1.55}
+#rawV569Image{display:block;max-width:100%;width:100%;height:auto;object-fit:contain;touch-action:none;user-select:none;-webkit-user-drag:none;cursor:crosshair}
+#rawV569Image[hidden]{display:none}
+.raw-v569-foot{color:#8ba8b5;font-size:11px;letter-spacing:.02em;margin-top:10px;line-height:1.6}
+@media(max-width:720px){.raw-v569-toolbar{align-items:flex-start}.raw-v569-buttons{width:100%}.raw-v569-canvas{min-height:220px;padding:4px}#rawV569NativePanel.raw-v569-panel{padding:9px}}
+
+/* RAW V572 — Studio Hardware Console */
+#rawV569NativePanel .raw-v572-heading{display:flex;align-items:center;gap:12px}
+#rawV569NativePanel .raw-v572-live-led{width:9px;height:9px;border-radius:50%;background:#687b89;box-shadow:0 0 0 4px rgba(104,123,137,.12);flex-shrink:0}
+#rawV569NativePanel .raw-v572-live-led.connected{background:#36dfac;box-shadow:0 0 0 4px rgba(54,223,172,.15),0 0 14px rgba(54,223,172,.35)}
+#rawV569NativePanel .raw-v572-controlbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;margin-bottom:10px;background:rgba(3,14,25,.45);border-radius:10px;flex-wrap:wrap}
+#rawV569NativePanel .raw-v572-zoom{display:flex;align-items:center;gap:5px}
+#rawV569NativePanel .raw-v572-zoom button{font-size:12px;padding:5px 10px;min-width:36px}
+#rawV569NativePanel .raw-v572-zoom output{min-width:45px;text-align:center;font-size:12px;color:#c1e6e5;font-variant-numeric:tabular-nums}
+#rawV569NativePanel .raw-v572-metrics{display:flex;gap:13px;font-size:12px;color:#a6bbc9;font-variant-numeric:tabular-nums}
+#rawV569NativePanel .raw-v572-metrics b{color:#e6f4f4}
+#rawV569NativePanel .raw-v569-canvas{display:block;min-height:180px;max-height:min(65vh,680px);overflow:auto;padding:8px;text-align:center}
+#rawV569NativePanel #rawV569Image{display:block;width:auto;max-width:none!important;height:auto;margin:0 auto}
+#rawV569NativePanel #rawV569Image[hidden]{display:none}
+#rawV569NativePanel #rawV569Empty{padding:60px 12px}
+#rawV569NativePanel .raw-v569-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px}
+
+/* RAW V572 Focus Studio: expanded embedded hardware editor — not a desktop window */
+body.raw-v572-body-focus{overflow:hidden}
+#rawV569NativePanel.raw-v572-focus-mode{position:fixed;inset:10px;z-index:20000;
+  margin:0;padding:16px;box-shadow:0 12px 90px rgba(0,0,0,.8);
+  display:flex;flex-direction:column;min-width:0;max-height:calc(100vh - 20px)}
+#rawV569NativePanel.raw-v572-focus-mode .raw-v569-canvas{flex:1;min-height:0;max-height:none;overflow:auto}
+#rawV569NativePanel.raw-v572-focus-mode .raw-v569-toolbar{flex-shrink:0}
+#rawV569NativePanel.raw-v572-focus-mode .raw-v572-controlbar{flex-shrink:0}
+#rawV569NativePanel.raw-v572-focus-mode .raw-v569-foot{flex-shrink:0}
+
+/* RAW V576 local Windows original VST3 device selector */
+#rawV569NativePanel .raw-v576-selector{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 12px;margin:0 0 10px;border:1px solid rgba(95,177,192,.27);border-radius:11px;background:rgba(5,25,37,.65)}
+#rawV569NativePanel .raw-v576-selector[hidden]{display:none}
+#rawV569NativePanel .raw-v576-selector>div{display:flex;flex-direction:column;gap:3px;min-width:160px;margin-right:auto}
+#rawV569NativePanel .raw-v576-selector strong{font-size:12px}
+#rawV569NativePanel .raw-v576-selector small{font-size:10px;color:#8da9bc}
+#rawV569NativePanel .raw-v576-selector button{font-size:11px;padding:8px 10px;border-radius:8px;border:1px solid #406a7c;background:#193749;color:#d9ecf4;cursor:pointer}
+#rawV569NativePanel .raw-v576-selector button.selected{border-color:#4fe0b8;background:#15534a;color:#c6fff0}
+#rawV569NativePanel .raw-v576-selector button:disabled{opacity:.5;cursor:progress}
+#rawV569NativePanel .raw-v576-message{font-size:11px;line-height:1.55;border-left:3px solid #59bfae;background:rgba(16,87,82,.12);padding:9px 11px;margin:0 0 10px;border-radius:4px;color:#b9e8e4}
+#rawV569NativePanel .raw-v576-message[hidden]{display:none}
+
+/* RAW V579: native Windows studio: VST3 controls are real floating windows.
+   No duplicate JPEG viewer, localhost capture or unnecessary Focus button.
+   Mac/remote original vendor display stays untouched. */
+#rawV569NativePanel.raw-v579-floating-mode .raw-v569-canvas,
+#rawV569NativePanel.raw-v579-floating-mode .raw-v572-controlbar,
+#rawV569NativePanel.raw-v579-floating-mode .raw-v569-foot,
+#rawV569NativePanel.raw-v579-floating-mode #rawV569Connect,
+#rawV569NativePanel.raw-v579-floating-mode #rawV569Disconnect,
+#rawV569NativePanel.raw-v579-floating-mode #rawV572Focus{display:none!important}
+#rawV569NativePanel.raw-v579-floating-mode .raw-v569-toolbar{margin-bottom:10px}
+#rawV569NativePanel.raw-v579-floating-mode .raw-v576-selector{margin-bottom:10px}
+
+/* RAW V579 studio-first workspace: native vendor controls take priority.
+   Existing simulated digital rack remains available on request. */
+#plugin.raw-v579-native-layout #pluginHost{display:none!important}
+#plugin.raw-v579-native-layout.raw-v579-show-virtual #pluginHost{display:block!important}
+#rawV569NativePanel.raw-v579-floating-mode #rawV579DigitalToggle{border-color:rgba(132,158,177,.45);color:#aac9d9}
+#rawV569NativePanel.raw-v579-floating-mode #rawV579DigitalToggle[hidden]{display:none}
