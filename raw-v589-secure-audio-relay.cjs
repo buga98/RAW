@@ -95,8 +95,20 @@ function makeRelay({clientToken,studioToken,sessionId,storageDir,maxBytes=MAX_BY
    const size=Number(req.headers["content-length"]);
    if(!name||!HEX.test(sha||"")||!Number.isSafeInteger(size)||size<44||size>maxBytes)
     return response(res,400,{ok:false,code:"INVALID_AUDIO_METADATA"});
-   if(state||uploading)return response(res,409,{ok:false,code:"JOB_ALREADY_EXISTS"});
+   if(uploading||state&&!state.delivered&&
+       (!access||state.sessionId===req.headers["x-raw-session-id"]))
+    return response(res,409,{ok:false,code:"JOB_ALREADY_EXISTS"});
    uploading=true;
+   // A previous delivered job or a job under an older, revoked lease
+   // cannot block the next verified owner forever. Never clean an active
+   // job of the same session before the studio has acknowledged it.
+   if(state){
+    try{await fsp.rm(state.filepath,{force:true});state=null;}
+    catch{
+     uploading=false;
+     return response(res,503,{ok:false,code:"STALE_JOB_CLEANUP_FAILED"});
+    }
+   }
    const jobId=crypto.randomUUID();
    const tmp=path.join(storageDir,jobId+".partial");
    const final=path.join(storageDir,jobId+".audio");
