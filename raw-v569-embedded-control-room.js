@@ -27,6 +27,7 @@
    <button type="button" data-native-device="ngBusComp">WesAudio ngBusComp</button>
    <button type="button" data-native-device="ngTubeComp">WesAudio ngTubeComp</button>
    <button type="button" id="rawV576Stop" class="ghost-btn">Close Plugin</button>
+   <button type="button" id="rawV579DigitalToggle" class="ghost-btn" hidden>Show Digital Demo Rack</button>
  </div>
  <div id="rawV576NativeMessage" class="raw-v576-message" hidden role="status"></div>
  <div class="raw-v572-controlbar">
@@ -55,6 +56,12 @@
  const led=$("rawV572Led"),fpsLabel=$("rawV572Fps"),latencyLabel=$("rawV572Latency"),resLabel=$("rawV572Resolution"),zoomLabel=$("rawV572Zoom");
  let connected=false,fetching=false,timer=null,dragging=false,dragId=null,focused=false;
  const nativeGroup=$("rawV576Selector"),nativeMessage=$("rawV576NativeMessage");
+ let demoRackVisible=false;
+ $("rawV579DigitalToggle").addEventListener("click",()=>{
+   demoRackVisible=!demoRackVisible;
+   screen.classList.toggle("raw-v579-show-virtual",demoRackVisible);
+   $("rawV579DigitalToggle").textContent=demoRackVisible?"Hide Digital Demo Rack":"Show Digital Demo Rack";
+ });
  let windowsStudio=false;
  function nativeNotice(message){nativeMessage.hidden=false;nativeMessage.textContent=message;}
  async function nativeCommand(command,deviceId){
@@ -241,6 +248,8 @@
      windowsStudio=info.runtimePlatform==="win32"&&info.localStudioNativeEnabled;
      window.rawV578LocalStudio=windowsStudio;
      nativeGroup.hidden=!windowsStudio;
+     $("rawV579DigitalToggle").hidden=!windowsStudio;
+     screen.classList.toggle("raw-v579-native-layout",windowsStudio);
      section.classList.toggle("raw-v579-floating-mode",windowsStudio);
      // A local Windows native editor does NOT need the remote JPEG service.
      if(info.runtimePlatform==="win32"&&!info.remotePilotEnabled&&!windowsStudio)return;
