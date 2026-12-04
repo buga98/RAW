@@ -50,3 +50,15 @@ body.raw-v572-body-focus{overflow:hidden}
 #rawV569NativePanel .raw-v576-selector button:disabled{opacity:.5;cursor:progress}
 #rawV569NativePanel .raw-v576-message{font-size:11px;line-height:1.55;border-left:3px solid #59bfae;background:rgba(16,87,82,.12);padding:9px 11px;margin:0 0 10px;border-radius:4px;color:#b9e8e4}
 #rawV569NativePanel .raw-v576-message[hidden]{display:none}
+
+/* RAW V579: native Windows studio: VST3 controls are real floating windows.
+   No duplicate JPEG viewer, localhost capture or unnecessary Focus button.
+   Mac/remote original vendor display stays untouched. */
+#rawV569NativePanel.raw-v579-floating-mode .raw-v569-canvas,
+#rawV569NativePanel.raw-v579-floating-mode .raw-v572-controlbar,
+#rawV569NativePanel.raw-v579-floating-mode .raw-v569-foot,
+#rawV569NativePanel.raw-v579-floating-mode #rawV569Connect,
+#rawV569NativePanel.raw-v579-floating-mode #rawV569Disconnect,
+#rawV569NativePanel.raw-v579-floating-mode #rawV572Focus{display:none!important}
+#rawV569NativePanel.raw-v579-floating-mode .raw-v569-toolbar{margin-bottom:10px}
+#rawV569NativePanel.raw-v579-floating-mode .raw-v576-selector{margin-bottom:10px}
