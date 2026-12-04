@@ -2,7 +2,7 @@
 # No HTTP port 7099, SSH tunnel, JPEG preview or private token required.
 # Existing Mac/remote server launcher remains separate and unchanged.
 [CmdletBinding()]
-param([switch]$Windowed,[switch]$DeveloperLabs)
+param([switch]$Windowed,[switch]$DeveloperLabs,[switch]$NoNativeCover)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location -LiteralPath $root
@@ -19,6 +19,9 @@ $env:RAW_V569_BRANDED_HOST='1'
 # Clean operator workspace by default. Labs are available only with -DeveloperLabs
 # AND existing Firebase verified-owner authorization in LOCAL TEST.
 $env:RAW_V585_SHOW_DEVELOPER=$(if($DeveloperLabs){'1'}else{'0'})
+# If a Windows DWM ghost persists, skip the separate topmost native cover.
+# The RAW in-window spinner still works and all vendor editors still open.
+$env:RAW_V586_NATIVE_COVER=$(if($NoNativeCover){'0'}else{'1'})
 # Do not install the HTTP screenshot/SSH client in Windows local-only mode.
 $env:RAW_V567_REMOTE_PILOT='0'
 $env:RAW_V579_WINDOWED=$(if($Windowed){'1'}else{'0'})
@@ -29,6 +32,7 @@ Write-Host '  Main RAW: maximized, Windows taskbar visible' -ForegroundColor Gre
 Write-Host '  Vendor VST3: original independent floating EditorHost windows' -ForegroundColor Green
 Write-Host '  Remote JPEG/SSH port 7099: NOT NEEDED' -ForegroundColor Green
 Write-Host ('  Developer labs: '+$(if($DeveloperLabs){'OPT-IN (owner authorization still required)'}else{'HIDDEN · studio operator mode'}))
+Write-Host ('  Native loading cover: '+$(if($NoNativeCover){'OFF (DWM diagnostic)'}else{'ON'}))
 Write-Host '  TEST MODE: NO REAL ANALOG AUDIO ENGINE OR TOKEN BILLING' -ForegroundColor Yellow
 Write-Host ''
 Write-Host 'Inside RAW: Mastering Control Room -> Original studio VST3'
