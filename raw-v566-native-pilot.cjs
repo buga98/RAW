@@ -41,7 +41,7 @@ function createPilot({root,env=process.env,platform=process.platform,exists=fs.e
         if(exists(brandingScript)){
           const branding=spawn("powershell.exe",[
             "-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass",
-            "-File",brandingScript,"-TargetProcessId",String(child.pid)
+            "-File",brandingScript,"-TargetProcessId",String(child.pid),"-DeviceId",deviceId
           ],{shell:false,windowsHide:true,stdio:"ignore",detached:false});
           branding.on("error",()=>{});
         }
