@@ -81,6 +81,14 @@ test("V590 relay end-to-end: owner uploads; Windows gets identical WAV; new leas
    sessionId,outputDir:path.join(root,"studio"),allowLoopbackHttp:true});
   assert.equal(pulled.status,"received");
   assert.deepEqual(await fs.readFile(pulled.file),bytes);
+  // New uploads are allowed after confirmed Windows-side ACK.
+  const second=await sendWithSession({url,idToken:"valid-owner-jwt",sessionId,
+   file,allowLoopbackHttp:true});
+  assert.equal(second.sha256,upload.sha256);
+  const secondPull=await pullOnce({url,studioToken:studioSecret,
+   followLiveLease:true,outputDir:path.join(root,"studio"),allowLoopbackHttp:true});
+  assert.equal(secondPull.status,"received");
+  assert.equal(secondPull.sessionId,sessionId);
   lease={...lease,status:"idle",ownerUid:null,sessionId:null};
   await assert.rejects(access.authorizeUpload("Bearer "+grant.token,sessionId),/STUDIO_LEASE_REVOKED/);
   const denied=await fetch(url+"/v589/jobs",{
