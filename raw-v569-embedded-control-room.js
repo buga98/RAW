@@ -114,11 +114,16 @@
        const state=await nativeCommand("status");
        if(state.deviceId!==id){break;}
        if(state.editorReady===true){ready=true;break;}
+       if(state.editorError){
+         nativeNotice("VST3 editor process started, but window setup failed: "+state.editorError+". Original host remains visible.");
+         say("VST3 window setup warning");
+         return;
+       }
        await new Promise(resolve=>setTimeout(resolve,300));
      }
      nativeNotice(ready
        ? "Original "+deviceLabels[id]+" editor is ready in its separate studio window."
-       : "Editor started but its window is not confirmed ready. Check Windows Alt+Tab and the VST3 installation.");
+       : "Original VST3 host is running, but window setup has not been confirmed. Check Windows Alt+Tab.");
      say(ready?"Floating VST3 ready · "+deviceLabels[id]:"VST3 window readiness not confirmed");
    }finally{
      section.classList.remove("raw-v581-loading");
