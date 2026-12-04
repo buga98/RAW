@@ -43,7 +43,8 @@ jobs:
             tests/raw-v574-vendor-preview.test.cjs \
             tests/raw-v575-analog-print-qc.test.cjs \
             tests/raw-v576-windows-integrated-vendor-selector.test.cjs \
-            tests/raw-v578-native-rack.test.cjs
+            tests/raw-v578-native-rack.test.cjs \
+            tests/raw-v579-fullscreen-floating-studio.test.cjs
       - name: JS syntax checks for new native studio files
         shell: bash
         run: |
