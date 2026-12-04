@@ -3,7 +3,8 @@
  */
 "use strict";
 (async()=>{
- const info=await window.RAWNative?.getRuntimeInfo?.().catch(()=>null);
+ let info=null;
+ try{info=await window.RAWNative?.getRuntimeInfo?.()}catch{return;}
  if(info?.testMode!==true||info?.localApp!==true)return;
  const screen=document.getElementById("plugin");
  if(!screen||!window.RAWNative?.studioV573)return;
