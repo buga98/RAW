@@ -10,5 +10,6 @@ contextBridge.exposeInMainWorld("RAWNative", Object.freeze({
   runAudioV5Worker: (action) => ipcRenderer.invoke("raw-v5-worker-command",action),
   // V567 command is validated in main and only accepted from the dedicated viewer window.
   remoteV567: (payload) => ipcRenderer.invoke("raw-v567-remote-command",payload),
-  studioV573: (command,options) => ipcRenderer.invoke("raw-v573-studio-session",command,options)
+  studioV573: (command,options) => ipcRenderer.invoke("raw-v573-studio-session",command,options),
+  nativeStudioV576: (command,deviceId) => ipcRenderer.invoke("raw-v576-studio-device",command,deviceId)
 }));
