@@ -17,15 +17,15 @@ test("V569 RAW Control Room mounts native vendor editor without a replaced plugi
  assert.match(js,/kind:"pointer"/);
  assert.match(js,/kind:"frame"/);
 });
-test("V569 native host window gets opt-in custom branding and bounded resize",()=>{
+test("V579 native host window preserves vendor size and receives device-specific title",()=>{
  const pilot=read("raw-v566-native-pilot.cjs");
  assert.match(pilot,/RAW_V569_BRANDED_HOST==="1"/);
  assert.match(pilot,/raw-v569-brand-editorhost\.ps1/);
  const ps=read("scripts/raw-v569-brand-editorhost.ps1");
- assert.match(ps,/RAW - Remote Audio Workstation/);
+ assert.match(ps,/RAW Studio/);
  assert.match(ps,/SetWindowText/);
  assert.match(ps,/SetWindowPos/);
- assert.match(ps,/0x00040000/);
+ assert.match(ps,/SWP_NOSIZE/);
 });
 test("V569 transport never opens an arbitrary remote URL and keeps explicit pilot gating",()=>{
  const client=require("../raw-v567-remote-client.cjs");
