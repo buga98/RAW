@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld("RAWNative", Object.freeze({
   // V567 command is validated in main and only accepted from the dedicated viewer window.
   remoteV567: (payload) => ipcRenderer.invoke("raw-v567-remote-command",payload),
   studioV573: (command,options) => ipcRenderer.invoke("raw-v573-studio-session",command,options),
+  uploadOriginalV590: (idToken,sessionId) => ipcRenderer.invoke("raw-v590-pick-and-upload",{idToken,sessionId}),
   nativeStudioV576: (command,deviceId) => ipcRenderer.invoke("raw-v576-studio-device",command,deviceId)
 }));
