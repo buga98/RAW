@@ -41,3 +41,12 @@ test("V579 every selected studio-chain device opens original floating VST3",()=>
  assert.match(flow,/raw-studio-select-native-device/);
  assert.match(flow,/rawV578LocalStudio/);
 });
+
+test("V579 Windows-only launcher is independent of port 7099 and SSH token",()=>{
+ const ps=read("scripts/raw-v579-start-windows.ps1");
+ assert.match(ps,/RAW_V566_NATIVE_PILOT='1'/);
+ assert.match(ps,/RAW_V567_REMOTE_PILOT='0'/);
+ assert.match(ps,/RAW_V579_WINDOWED=/);
+ assert.match(ps,/npm\.cmd start/);
+ assert.doesNotMatch(ps,/RAW_V567_TOKEN\s*=|ssh\s+-|Get-NetTCPConnection/);
+});
