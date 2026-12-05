@@ -8,7 +8,7 @@
  "productName":"RAW Remote Studio V591",
  "asar":true,
  "directories":{"output":"dist"},
- "files":["main.cjs","setup.*","app/**/*"],
+ "files":["main.cjs","setup.*","setup-preload.cjs","app/**/*"],
  "publish":null,
  "win":{"target":[{"target":"nsis","arch":["x64"]}],"artifactName":"RAW-Remote-Studio-V591-Windows-x64-Setup.exe","signAndEditExecutable":false},
  "nsis":{"oneClick":false,"perMachine":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true}
