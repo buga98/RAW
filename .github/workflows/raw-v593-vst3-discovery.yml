@@ -1,0 +1,16 @@
+name: RAW V593 original vendor VST3 discovery
+on:
+  push:
+    branches:
+      - feature/raw-v593-original-vst3-host-discovery
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate data-only transport and native vendor guardrails
+        run: node --test tests/raw-v593-original-vst3-readiness.test.cjs tests/raw-v593-original-vst3-client-launch.test.cjs tests/raw-v592-parameter-data.test.cjs tests/raw-v566-native-pilot.test.cjs
