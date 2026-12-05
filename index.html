@@ -3816,6 +3816,12 @@ if (isStepped) {
     parameter: knob.dataset.id,
     value: sendValue
   });
+  // V592 only sends numeric data for verified allowlisted knobs.
+  // Local knob animation is independent from network latency.
+  window.dispatchEvent(new CustomEvent("raw-v592-local-parameter", {
+    detail: {deviceId:knob.dataset.deviceId || selectedDevice?.id,
+      parameter:knob.dataset.id,value:sendValue}
+  }));
 }
 
 function updateNgBusMeters(parameter, value) {
