@@ -7,6 +7,13 @@ function patch(source){
  const marker="class ComponentHandler : public IComponentHandler";
  if(!source.includes(marker))throw Error("SDK_COMPONENT_HANDLER_ANCHOR_MISSING");
  source=source.replace(marker, "static IEditController* gRawV595Controller = nullptr;\n\n"+marker);
+ const handlerEnd=source.indexOf("static ComponentHandler gComponentHandler;");
+ const handlerStart=source.indexOf(marker);
+ if(handlerEnd<handlerStart)throw Error("SDK_HANDLER_BOUNDARIES_MISSING");
+ const oldHandler=source.slice(handlerStart,handlerEnd);
+ // Plugin must see successful edit callbacks; stock example returns kNotImplemented.
+ const acceptingHandler=oldHandler.replace(/return kNotImplemented;/g,"return kResultOk;");
+ source=source.slice(0,handlerStart)+acceptingHandler+source.slice(handlerEnd);
  const before='SMTG_DBPRT2 ("performEdit called (%d, %f)\\n", id, valueNormalized);';
  if(!source.includes(before))throw Error("SDK_PERFORM_EDIT_ANCHOR_MISSING");
  source=source.replace(before,before+[
