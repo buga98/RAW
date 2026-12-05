@@ -5,7 +5,7 @@
 const http=require("node:http"),crypto=require("node:crypto");
 const {validate}=require("./raw-v592-parameter-contract.cjs");
 function secureEq(header,token){
- if(typeof header!=="string"||!header.startsWith("Bearer ")")return false;
+ if(typeof header!=="string"||!header.startsWith("Bearer "))return false;
  const a=Buffer.from(header.slice(7)),b=Buffer.from(token);
  return a.length===b.length&&crypto.timingSafeEqual(a,b);
 }
