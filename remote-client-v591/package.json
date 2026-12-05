@@ -1,0 +1,16 @@
+{
+"name":"raw-v591-remote-studio-installer","version":"5.91.0","private":true,
+"productName":"RAW Remote Studio V591","main":"main.cjs",
+"scripts":{"build:win":"electron-builder --win nsis --x64 --publish never"},
+"devDependencies":{"electron":"42.11.18","electron-builder":"26.0.12"},
+"build":{
+ "appId":"com.lineaplus.raw.remote.v591pilot",
+ "productName":"RAW Remote Studio V591",
+ "asar":true,
+ "directories":{"output":"dist"},
+ "files":["main.cjs","setup.*","app/**/*"],
+ "publish":null,
+ "win":{"target":[{"target":"nsis","arch":["x64"]}],"artifactName":"RAW-Remote-Studio-V591-Windows-x64-Setup.exe","signAndEditExecutable":false},
+ "nsis":{"oneClick":false,"perMachine":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true}
+}
+}
