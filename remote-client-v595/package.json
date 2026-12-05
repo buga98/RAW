@@ -11,7 +11,7 @@
  "extraResources":[{"from":"native","to":"native","filter":["**/*"]}],
  "publish":null,
  "win":{"target":[{"target":"nsis","arch":["x64"]}],
- "artifactName":"RAW-V595-Original-Bettermaker-Host-Windows-x64-Setup.exe","signAndEditExecutable":false},
+ "artifactName":"RAW-V595-Original-Bettermaker-Live-Windows-x64-Setup.exe","signAndEditExecutable":false},
  "nsis":{"oneClick":false,"perMachine":false,"allowToChangeInstallationDirectory":true,
  "createDesktopShortcut":true,"createStartMenuShortcut":true}
 }
