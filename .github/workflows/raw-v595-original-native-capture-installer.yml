@@ -2,7 +2,7 @@ name: RAW V595 Windows installer with compiled native VST3 EditorHost
 on:
   push:
     branches:
-      - feature/raw-v595-windows-bundled-vst3-editorhost
+      - feature/raw-v595-original-vst3-live-parameter-capture
   workflow_dispatch:
 jobs:
   build:
