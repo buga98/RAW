@@ -15,8 +15,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install RAW build dependencies
-        run: npm ci --no-audit --no-fund
       - name: Validate V591 network control
         run: node --test tests/raw-v591-vps-native-control.test.cjs tests/raw-v567-remote-native-pilot.test.cjs
       - name: Stage RAW application for private remote installer
