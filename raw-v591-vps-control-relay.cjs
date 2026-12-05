@@ -51,7 +51,7 @@ function createRelay({clientToken,studioToken,timeoutMs=WAIT_MS}={}){
    const timer=setTimeout(()=>{if(pending?.job.id===job.id){pending=null;reply(res,504,{error:"STUDIO_TIMEOUT"});}},timeoutMs);
    pending={job,res,timer};
    if(waitingStudio){const w=waitingStudio;waitingStudio=null;clearTimeout(w.timer);reply(w.res,200,{job});}
-   req.on("close",()=>{if(res.writableEnded||pending?.job.id!==job.id)return;clearTimeout(timer);pending=null;});
+   res.on("close",()=>{if(res.writableEnded||pending?.job.id!==job.id)return;clearTimeout(timer);pending=null;});
    return;
   }
   if(studioNext){
@@ -60,7 +60,7 @@ function createRelay({clientToken,studioToken,timeoutMs=WAIT_MS}={}){
    if(pending)return reply(res,200,{job:pending.job});
    const timer=setTimeout(()=>{if(waitingStudio?.res===res){waitingStudio=null;reply(res,200,{job:null});}},Math.min(timeoutMs,18000));
    waitingStudio={res,timer};
-   req.on("close",()=>{if(waitingStudio?.res===res){clearTimeout(timer);waitingStudio=null;}});
+   res.on("close",()=>{if(waitingStudio?.res===res){clearTimeout(timer);waitingStudio=null;}});
    return;
   }
   if(req.method!=="POST")return reply(res,405,{error:"METHOD"});
