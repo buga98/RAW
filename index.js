@@ -59,6 +59,19 @@ ipcMain.handle("raw-runtime-info",event=>({
   remotePilotEnabled: TEST_MODE && process.env.RAW_V567_REMOTE_PILOT==="1" &&
     process.env.RAW_DESKTOP_BETA!=="1" && /^[A-Za-z0-9_-]{32,256}$/.test(process.env.RAW_V567_TOKEN||"")
 }));
+// V594 local original VST3 EditorHost — bundled Steinberg host, vendor plugin external.
+const rawV594Host=process.env.RAW_V594_BUNDLED_HOST==="1"
+  ?require("./raw-v594-original-host.cjs").createHost():null;
+ipcMain.handle("raw-v594-original-vst3",(event,action)=>{
+ const owner=BrowserWindow.fromWebContents(event.sender);
+ if(!TEST_MODE||!rawV594Host||!owner||owner.isDestroyed()||!isLocalAppUrl(event.sender.getURL()))
+  return {ok:false,code:"ORIGINAL_VST3_HOST_UNAVAILABLE"};
+ if(action==="status")return rawV594Host.status();
+ if(action==="open")return rawV594Host.open();
+ if(action==="close")return rawV594Host.close();
+ return {ok:false,code:"UNSUPPORTED_ACTION"};
+});
+app.on("before-quit",()=>{try{rawV594Host?.close();}catch{}});
 // V592 data-only remote pilot. Only the trusted RAW renderer may send allowlisted values.
 let rawV592Sender=null;
 ipcMain.handle("raw-v592-parameter-command",(event,input)=>{
