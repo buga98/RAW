@@ -1,0 +1,29 @@
+/* RAW V595 isolated Windows installer stage: native SDK host binary packaged separately
+ * as extraResources; original Bettermaker vendor VST3 NEVER copied or bundled.
+ */
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process");
+const root=path.resolve(__dirname,".."),target=path.join(root,"remote-client-v595","app");
+cp.execFileSync(process.execPath,["scripts/raw-v537-package-desktop.mjs"],{cwd:root,stdio:"inherit"});
+fs.rmSync(target,{force:true,recursive:true});
+fs.cpSync(path.join(root,"desktop-beta","app"),target,{recursive:true});
+for(const f of [
+ "raw-v592-parameter-contract.cjs","raw-v592-parameter-client.cjs","raw-v592-local-parameter-ui.js",
+ "raw-v595-original-host.cjs","raw-v595-original-editor-ui.js","raw-v573-native-inventory.cjs",
+ "raw-v590-electron-audio-upload.cjs","raw-v590-grant-upload-client.cjs",
+ "raw-v589-send-audio.cjs","raw-v589-secure-audio-relay.cjs","raw-v573-studio-session.cjs"
+]){
+ if(!fs.existsSync(path.join(root,f)))throw Error("MISSING_V595_RUNTIME:"+f);
+ fs.copyFileSync(path.join(root,f),path.join(target,f));
+}
+const html=fs.readFileSync(path.join(target,"index.html"),"utf8");
+const main=fs.readFileSync(path.join(target,"index.js"),"utf8");
+if(!html.includes("raw-v595-original-parameter-calibration-ui.js")||
+ !main.includes('ipcMain.handle("raw-v594-original-vst3"'))
+ throw Error("V595_ORIGINAL_HOST_UI_NOT_STAGED");
+const exe=path.join(root,"remote-client-v595","native","editorhost.exe");
+if(!fs.existsSync(exe)||fs.statSync(exe).size<50000)throw Error("V595_COMPILED_SDK_EDITORHOST_NOT_PRESENT");
+const license=path.join(root,"remote-client-v595","native","LICENSE_Steinberg_VST3_SDK.txt");
+if(!fs.existsSync(license))throw Error("V595_SDK_LICENSE_REQUIRED");
+console.log("RAW V595 staged",fs.readdirSync(target).length,"client assets, VST3 SDK host",
+ fs.statSync(exe).size,"bytes. NO Bettermaker vendor plugin bundled.");
