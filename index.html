@@ -591,6 +591,9 @@ function stopHeartbeat() {
   }
 }
 function sendControlMessage(message) {
+  // V592 owns Bettermaker data commands exclusively when armed: never also
+  // send legacy MIDI or simulator control to the physical studio.
+  if (window.RAWV592ParameterPilotActive===true && message?.deviceId==="bettermaker_eq") return;
   // The isolated 7075 Studio Simulator takes ownership of LOCAL TEST preview
   // controls only after an explicit CONNECT. Prevent simultaneous legacy CC21
   // MIDI bridge traffic. Simulator UI observes safe whitelisted knobs itself.
