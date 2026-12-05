@@ -45,9 +45,11 @@ function createRelay({clientToken,studioToken,timeoutMs=WAIT_MS}={}){
    const {method,path,payload}=body||{};
    if(!((method==="GET"&&["/status","/inventory","/frame"].includes(path))||
      (method==="POST"&&path==="/pointer"&&payload&&["down","move","up"].includes(payload.action)&&
-       Number.isFinite(payload.x)&&Number.isFinite(payload.y)&&payload.x>=0&&payload.x<=1&&payload.y>=0&&payload.y<=1)))
+       Number.isFinite(payload.x)&&Number.isFinite(payload.y)&&payload.x>=0&&payload.x<=1&&payload.y>=0&&payload.y<=1)||
+     (method==="POST"&&path==="/v592/parameter"&&require("./raw-v592-parameter-contract.cjs").validate(payload))))
     return reply(res,400,{error:"UNSUPPORTED_STUDIO_ACTION"});
-   const job={id:crypto.randomUUID(),method,path,...(method==="POST"?{payload:{action:payload.action,x:payload.x,y:payload.y}}:{})};
+   const parameter=path==="/v592/parameter";
+   const job={id:crypto.randomUUID(),method,path,...(method==="POST"?{payload:parameter?require("./raw-v592-parameter-contract.cjs").validate(payload):{action:payload.action,x:payload.x,y:payload.y}}:{})};
    const timer=setTimeout(()=>{if(pending?.job.id===job.id){pending=null;reply(res,504,{error:"STUDIO_TIMEOUT"});}},timeoutMs);
    pending={job,res,timer};
    if(waitingStudio){const w=waitingStudio;waitingStudio=null;clearTimeout(w.timer);reply(w.res,200,{job});}

@@ -1,0 +1,20 @@
+name: RAW V592 parameter-data-only checks
+on:
+  push:
+    branches:
+      - feature/raw-v592-parameter-data-bridge
+  pull_request:
+    paths:
+      - 'raw-v592-*'
+      - 'tests/raw-v592-*'
+      - '.github/workflows/raw-v592-parameter-data.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parameter-only transport and fail-closed studio readback
+        run: node --test tests/raw-v592-parameter-data.test.cjs tests/raw-v591-vps-native-control.test.cjs
