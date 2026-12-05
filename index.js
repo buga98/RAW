@@ -59,6 +59,24 @@ ipcMain.handle("raw-runtime-info",event=>({
   remotePilotEnabled: TEST_MODE && process.env.RAW_V567_REMOTE_PILOT==="1" &&
     process.env.RAW_DESKTOP_BETA!=="1" && /^[A-Za-z0-9_-]{32,256}$/.test(process.env.RAW_V567_TOKEN||"")
 }));
+// V592 data-only remote pilot. Only the trusted RAW renderer may send allowlisted values.
+let rawV592Sender=null;
+ipcMain.handle("raw-v592-parameter-command",(event,input)=>{
+ const owner=BrowserWindow.fromWebContents(event.sender);
+ if(!TEST_MODE||process.env.RAW_V592_PARAMETER_PILOT!=="1"||
+    !owner||owner.isDestroyed()||!isLocalAppUrl(event.sender.getURL()))
+  return {ok:false,code:"V592_DISABLED_OR_UNTRUSTED"};
+ const {validate}=require("./raw-v592-parameter-contract.cjs");
+ const command=validate(input);
+ if(!command)return {ok:false,code:"INVALID_PARAMETER"};
+ try{
+  if(!rawV592Sender)rawV592Sender=require("./raw-v592-parameter-client.cjs").createClient({
+   relayUrl:process.env.RAW_V591_RELAY_URL,
+   clientToken:process.env.RAW_V591_CLIENT_TOKEN
+  });
+  return rawV592Sender(command);
+ }catch{return {ok:false,code:"V592_CLIENT_NOT_CONFIGURED"};}
+});
 ipcMain.handle("raw-restore-login-focus",event=>{
   const sender=event?.sender;
   const owner=sender?BrowserWindow.fromWebContents(sender):null;
