@@ -5,8 +5,8 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process");
 const {findOriginalVst3}=require("./raw-v573-native-inventory.cjs");
 function createHost({resources=process.resourcesPath,platform=process.platform,
- exists=fs.existsSync,find=findOriginalVst3,spawn=cp.spawn}={}){
- let child=null;
+ exists=fs.existsSync,find=findOriginalVst3,spawn=cp.spawn,onEdit=null}={}){
+ let child=null,stdoutBuffer="";
  const hostPath=path.join(resources,"native","editorhost.exe");
  const allowedRoot="C:\\Program Files\\Common Files\\VST3";
  function inspect(){
@@ -31,7 +31,24 @@ function createHost({resources=process.resourcesPath,platform=process.platform,
   if(!info.vendorPluginInstalled)return {ok:false,code:"INSTALL_OFFICIAL_BETTERMAKER_VST3"};
   if(child&&child.exitCode===null&&!child.killed)return {ok:true,code:"ORIGINAL_EDITOR_ALREADY_OPEN"};
   try{
-   child=spawn(hostPath,[info.plugin],{shell:false,windowsHide:false,stdio:"ignore"});
+   child=spawn(hostPath,onEdit?["--componentHandler",info.plugin]:[info.plugin],
+    {shell:false,windowsHide:false,stdio:onEdit?["ignore","pipe","ignore"]:"ignore"});
+   if(onEdit&&child.stdout){
+    stdoutBuffer="";
+    child.stdout.on("data",chunk=>{
+     stdoutBuffer+=String(chunk);
+     if(stdoutBuffer.length>32768)stdoutBuffer=stdoutBuffer.slice(-4096);
+     for(let end; (end=stdoutBuffer.indexOf("\n"))>=0;){
+      const line=stdoutBuffer.slice(0,end).trim();stdoutBuffer=stdoutBuffer.slice(end+1);
+      const m=/^RAW_V595_EDIT (\d{1,10}) (\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i.exec(line);
+      if(!m)continue;
+      const id=Number(m[1]),normalized=Number(m[2]),plain=Number(m[3]);
+      if(Number.isSafeInteger(id)&&id>=0&&id<=4294967295&&
+         Number.isFinite(normalized)&&normalized>=0&&normalized<=1&&
+         Number.isFinite(plain))try{onEdit({id,normalized,plain});}catch{}
+     }
+    });
+   }
    child.on("error",()=>{child=null;});
    return {ok:true,code:"ORIGINAL_EDITOR_PROCESS_STARTED_NOT_HARDWARE_VERIFIED"};
   }catch{return {ok:false,code:"EDITORHOST_START_FAILED"};}
