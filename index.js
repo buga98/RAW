@@ -55,6 +55,7 @@ ipcMain.handle("raw-runtime-info",event=>({
   localStudioNativeEnabled:process.platform==="win32" && TEST_MODE && process.env.RAW_V566_NATIVE_PILOT==="1" && process.env.RAW_DESKTOP_BETA!=="1",
   developerUiEnabled: TEST_MODE && process.env.RAW_V585_SHOW_DEVELOPER==="1",
   audioUploadV590Enabled: require("./raw-v590-electron-audio-upload.cjs").enabled(process.env),
+  parameterV592Enabled: TEST_MODE && process.env.RAW_V592_PARAMETER_PILOT==="1",
   remotePilotEnabled: TEST_MODE && process.env.RAW_V567_REMOTE_PILOT==="1" &&
     process.env.RAW_DESKTOP_BETA!=="1" && /^[A-Za-z0-9_-]{32,256}$/.test(process.env.RAW_V567_TOKEN||"")
 }));
