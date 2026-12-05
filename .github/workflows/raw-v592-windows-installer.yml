@@ -1,0 +1,35 @@
+name: RAW V592 private Windows DATA-ONLY installer
+on:
+  push:
+    branches:
+      - feature/raw-v592-parameter-data-bridge
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate data-only relay and Windows control
+        run: node --test tests/raw-v592-standalone-data.test.cjs tests/raw-v592-parameter-data.test.cjs
+      - name: Stage actual local RAW application
+        run: node scripts/raw-v592-stage-client.cjs
+      - name: Install Windows installer builder
+        working-directory: remote-client-v592
+        run: npm install --no-audit --no-fund
+      - name: Package separate unsigned V592 setup
+        working-directory: remote-client-v592
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAW-V592-Data-Only-Windows-x64-PRIVATE-TEST
+          path: remote-client-v592/dist/RAW-V592-Data-Only-Windows-x64-Setup.exe
+          if-no-files-found: error
+          retention-days: 7
