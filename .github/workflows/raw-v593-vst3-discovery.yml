@@ -13,4 +13,4 @@ jobs:
         with:
           node-version: '22'
       - name: Validate data-only transport and native vendor guardrails
-        run: node --test tests/raw-v593-original-vst3-readiness.test.cjs tests/raw-v592-parameter-data.test.cjs tests/raw-v566-native-pilot.test.cjs
+        run: node --test tests/raw-v593-original-vst3-readiness.test.cjs tests/raw-v593-original-vst3-client-launch.test.cjs tests/raw-v592-parameter-data.test.cjs tests/raw-v566-native-pilot.test.cjs
