@@ -1,0 +1,23 @@
+name: RAW V591 isolated WAN control pilot checks
+on:
+  push:
+    branches:
+      - feature/raw-v591-vps-native-studio-control-pilot
+  pull_request:
+    paths:
+      - 'raw-v591-*.cjs'
+      - 'tests/raw-v591-vps-native-control.test.cjs'
+      - '.github/workflows/raw-v591-control-pilot.yml'
+jobs:
+  control-pilot:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node built-in network contract tests (NO physical hardware)
+        run: node --test tests/raw-v591-vps-native-control.test.cjs

@@ -1,0 +1,35 @@
+name: RAW V591 private Windows remote studio installer
+on:
+  push:
+    branches:
+      - feature/raw-v591-vps-native-studio-control-pilot
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate V591 network control
+        run: node --test tests/raw-v591-vps-native-control.test.cjs tests/raw-v567-remote-native-pilot.test.cjs
+      - name: Stage RAW application for private remote installer
+        run: node scripts/raw-v591-stage-remote-client.cjs
+      - name: Install isolated Windows installer builder
+        working-directory: remote-client-v591
+        run: npm install --no-audit --no-fund
+      - name: Build unsigned Windows x64 setup
+        working-directory: remote-client-v591
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAW-V591-Windows-Remote-Studio-Setup-PRIVATE-TEST
+          path: remote-client-v591/dist/RAW-Remote-Studio-V591-Windows-x64-Setup.exe
+          if-no-files-found: error
+          retention-days: 7
