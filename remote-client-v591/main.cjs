@@ -41,7 +41,8 @@ ipcMain.handle("raw-v591-start",async(event,input)=>{
   started=true;
   const w=setupWindow;setupWindow=null;
   require("./app/index.js");
-  w.close();
+  // Let RAW create its main window before removing setup, avoiding premature app quit.
+  setTimeout(()=>{if(!w.isDestroyed())w.close();},1200);
   return {ok:true};
  }catch(err){
   try{proxy?.close();}catch{} proxy=null;
