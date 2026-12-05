@@ -12,16 +12,16 @@ function createClient({relayUrl,clientToken,fetcher=fetch}={}){
   const c=validate(input);
   if(!c)return {ok:false,code:"INVALID_PARAMETER"};
   try{
-   const response=await fetcher(base+"/v591/client/request",{
+   const response=await fetcher(base+"/v592/client/command",{
     method:"POST",headers:{authorization:"Bearer "+clientToken,"content-type":"application/json"},
-    body:JSON.stringify({method:"POST",path:"/v592/parameter",payload:c}),
+    body:JSON.stringify(c),
     signal:AbortSignal.timeout(18000)
    });
    const result=await response.json();
-   if(!response.ok||result.ok!==true||result.verified!==true||
+   if(!response.ok||result.ok!==true||result.received!==true||
       result.seq!==c.seq||result.parameter!==c.parameter||result.value!==c.value)
     return {ok:false,code:result.code||result.error||"STUDIO_NOT_VERIFIED",seq:c.seq};
-   return {ok:true,verified:true,seq:c.seq,parameter:c.parameter,value:c.value};
+   return {ok:true,received:true,verified:result.verified===true,seq:c.seq,parameter:c.parameter,value:c.value};
   }catch{return {ok:false,code:"STUDIO_UNREACHABLE",seq:c.seq};}
  };
 }
