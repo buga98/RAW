@@ -30,7 +30,8 @@
  }
  window.RAWNative.getRuntimeInfo().then(info=>{
   if(info?.parameterV592Enabled!==true)return;
-  active=true;show("DATA ONLY · awaiting verified studio adapter");
+  active=true;window.RAWV592ParameterPilotActive=true;
+  show("DATA ONLY · awaiting verified studio adapter");
  }).catch(()=>{});
  window.addEventListener("raw-v592-local-parameter",event=>{
   if(!active)return;
