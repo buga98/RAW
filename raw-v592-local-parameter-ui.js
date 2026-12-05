@@ -22,8 +22,9 @@
   const command=pending;pending=null;
   try{
    const result=await window.RAWNative.parameterV592(command);
-   if(result?.ok&&result?.verified)show(command.parameter+" "+result.value+" · STUDIO READBACK VERIFIED",true);
-   else show((result?.code||"NOT_VERIFIED")+" · local preview only",false);
+   if(result?.ok&&result?.verified)show(command.parameter+" "+result.value+" · HARDWARE READBACK VERIFIED",true);
+   else if(result?.ok&&result?.received)show(command.parameter+" "+result.value+" · RECEIVED ON WINDOWS (VST3 PENDING)",true);
+   else show((result?.code||"NOT_RECEIVED")+" · local preview only",false);
   }catch{show("STUDIO UNREACHABLE · local preview only",false);}
   busy=false;
   if(pending)void drain();
@@ -31,7 +32,7 @@
  window.RAWNative.getRuntimeInfo().then(info=>{
   if(info?.parameterV592Enabled!==true)return;
   active=true;window.RAWV592ParameterPilotActive=true;
-  show("DATA ONLY · awaiting verified studio adapter");
+  show("DATA ONLY · local Bettermaker ready; studio receiver pending");
  }).catch(()=>{});
  window.addEventListener("raw-v592-local-parameter",event=>{
   if(!active)return;
