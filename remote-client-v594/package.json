@@ -1,0 +1,18 @@
+{
+"name":"raw-v594-original-editorhost","version":"5.94.0","private":true,
+"productName":"RAW Original VST3 Host V594","main":"main.cjs",
+"scripts":{"build:win":"electron-builder --win nsis --x64 --publish never"},
+"devDependencies":{"electron":"42.11.18","electron-builder":"26.0.12"},
+"build":{
+ "appId":"com.lineaplus.raw.v594.originalhostpilot",
+ "productName":"RAW Original VST3 Host V594",
+ "asar":true,"directories":{"output":"dist"},
+ "files":["main.cjs","setup.*","setup-preload.cjs","app/**/*"],
+ "extraResources":[{"from":"native","to":"native","filter":["**/*"]}],
+ "publish":null,
+ "win":{"target":[{"target":"nsis","arch":["x64"]}],
+ "artifactName":"RAW-V594-Original-Bettermaker-Host-Windows-x64-Setup.exe","signAndEditExecutable":false},
+ "nsis":{"oneClick":false,"perMachine":false,"allowToChangeInstallationDirectory":true,
+ "createDesktopShortcut":true,"createStartMenuShortcut":true}
+}
+}
