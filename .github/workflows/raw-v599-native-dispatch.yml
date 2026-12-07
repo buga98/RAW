@@ -41,16 +41,6 @@ jobs:
           Copy-Item $exe.FullName "remote-client-v595/native/editorhost.exe" -Force
           Copy-Item "$env:RUNNER_TEMP\raw-vst3sdk\LICENSE.txt" "remote-client-v595/native/LICENSE_Steinberg_VST3_SDK.txt" -Force
           Write-Host "Steinberg EditorHost compiled and staged:" $exe.Length "bytes"
-      - name: Stage existing RAW client and verify actual host binary
-        run: node scripts/raw-v595-stage-client.cjs
-      - name: Install isolated Electron NSIS builder
-        working-directory: remote-client-v595
-        run: npm install --no-audit --no-fund
-      - name: Package actual standalone RAW V598 Windows setup
-        working-directory: remote-client-v595
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run build:win
       - name: Stage native VST3 Studio host and receiver
         shell: pwsh
         run: |
@@ -70,12 +60,5 @@ jobs:
         with:
           name: RAW-V599-Original-Bettermaker-STUDIO-PRIVATE
           path: RAW-V599-Windows-Studio-Host.zip
-          if-no-files-found: error
-          retention-days: 7
-      - name: Upload compiled Windows setup
-        uses: actions/upload-artifact@v4
-        with:
-          name: RAW-V599-Original-Bettermaker-Windows-PRIVATE
-          path: remote-client-v595/dist/RAW-V599-Original-Bettermaker-Live-Windows-x64-Setup.exe
           if-no-files-found: error
           retention-days: 7
