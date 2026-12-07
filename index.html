@@ -7,6 +7,9 @@
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="bettermaker-v2.css" />
+  <style>/* V597: original vendor VST3 GUI only, legacy illustrated rack hidden. */
+    #plugin #pluginHost { display:none !important; }
+  </style>
   <link rel="stylesheet" href="raw-v569-embedded-control-room.css" />
   <link rel="stylesheet" href="raw-v573-studio-flow.css" />
   <link rel="stylesheet" href="ngbuscomp-control-v1.css" />
@@ -257,7 +260,7 @@
         <div class="screen-head compact">
           <div>
             <h2>Mastering Control Room</h2>
-            <p class="sub">Stereo virtual rack · transparentan digitalni preview · spremanje projekta</p>
+            <p class="sub">Originalni Bettermaker VST3 · upravljanje kroz službeni plugin</p>
           </div>
           <div class="status-row">
             <span class="badge" id="pluginDeviceType">ANALOG DEVICE</span>
@@ -4202,5 +4205,6 @@ document.addEventListener("visibilitychange", async () => {
   <script src="raw-v594-original-editor-ui.js"></script>
   <script src="raw-v595-original-parameter-calibration-ui.js"></script>
   <script src="raw-v596-parameter-inventory-ui.js"></script>
+  <script src="raw-v597-original-vst3-live-ui.js"></script>
 </body>
 </html>
