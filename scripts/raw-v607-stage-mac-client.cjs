@@ -6,6 +6,13 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process");
 const root=path.resolve(__dirname,"..");
 const app=path.join(root,"mac-client-v607","app");
+const shellDir=path.join(root,"mac-client-v607");
+for(const file of ["setup.html","setup.css","setup.js","setup-preload.cjs"]){
+ const src=path.join(root,"remote-client-v595",file);
+ if(!fs.existsSync(src))throw Error("V607_SETUP_SOURCE_MISSING:"+file);
+ fs.copyFileSync(src,path.join(shellDir,file));
+}
+
 cp.execFileSync(process.execPath,["scripts/raw-v537-package-desktop.mjs"],{cwd:root,stdio:"inherit"});
 fs.rmSync(app,{recursive:true,force:true});
 fs.cpSync(path.join(root,"desktop-beta","app"),app,{recursive:true});
@@ -54,4 +61,7 @@ const nativeHost=path.join(root,"mac-client-v607","native","editorhost");
 if(!fs.existsSync(nativeHost)||fs.statSync(nativeHost).size<50000)throw Error("V607_MAC_SDK_HOST_MISSING");
 const license=path.join(root,"mac-client-v607","native","LICENSE_Steinberg_VST3_SDK.txt");
 if(!fs.existsSync(license))throw Error("V607_STEINBERG_ATTRIBUTION_MISSING");
+for(const file of ["setup.html","setup.css","setup.js","setup-preload.cjs"]){
+ if(!fs.existsSync(path.join(shellDir,file)))throw Error("V607_SETUP_ASSET_NOT_STAGED:"+file);
+}
 console.log("RAW V607 Mac Intel staged "+fs.readdirSync(app).length+" client assets; no vendor plug-in bundled.");
