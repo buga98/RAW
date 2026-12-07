@@ -20,7 +20,9 @@ function createClient({relayUrl,clientToken,fetcher=fetch}={}){
     return {ok:false,code:r.code||"STUDIO_NOT_RECEIVED"};
    return {ok:true,received:true,verified:r.verified===true,pluginApplied:r.pluginApplied===true,
      pluginReadbackNormalized:typeof r.pluginReadbackNormalized==="number"?r.pluginReadbackNormalized:null,
-     pluginMatchesRequested:r.pluginMatchesRequested===true,code:r.code,id:cmd.id,
+     pluginMatchesRequested:r.pluginMatchesRequested===true,
+     pluginVendorDisplay:typeof r.pluginVendorDisplay==="string"?r.pluginVendorDisplay:null,
+     code:r.code,id:cmd.id,
      normalized:cmd.normalized,seq:cmd.seq};
   }catch{return {ok:false,code:"STUDIO_UNREACHABLE"};}
  };
