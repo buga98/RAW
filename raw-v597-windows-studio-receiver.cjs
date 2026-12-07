@@ -17,9 +17,16 @@ async function runOnce({relayUrl,studioToken},fetcher=json,{onReceive=console.lo
  onReceive("RAW_V597_STUDIO_RECEIVED",new Date().toISOString(),
   "vendorParamID="+cmd.id,"normalized="+cmd.normalized,"seq="+cmd.seq);
  const applied=typeof apply==="function"?await apply(cmd):null;
+ if(applied)onReceive("RAW_V598_STUDIO_APPLY",new Date().toISOString(),
+  "vendorParamID="+cmd.id,"requested="+cmd.normalized,
+  "readback="+(applied.readbackNormalized??"NONE"),
+  "display="+(applied.vendorDisplay??"UNKNOWN"),
+  "matches="+(applied.matchesRequested===true),
+  "code="+applied.code,"USB_NOT_VERIFIED");
  const body={ok:applied?applied.ok:true,received:true,verified:false,
   pluginApplied:applied?.ok===true,
-  pluginReadbackNormalized:applied?.ok?applied.readbackNormalized:null,
+  pluginReadbackNormalized:typeof applied?.readbackNormalized==="number"?applied.readbackNormalized:null,
+  pluginVendorDisplay:typeof applied?.vendorDisplay==="string"?applied.vendorDisplay:null,
   pluginMatchesRequested:applied?.ok?applied.matchesRequested:false,source:cmd.source,
   id:cmd.id,normalized:cmd.normalized,seq:cmd.seq,code:applied?.code||"STUDIO_RECEIVED_NOT_APPLIED"};
  const reply=await fetcher(relayUrl+"/v592/v597/studio/reply",{method:"POST",
