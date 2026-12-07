@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   mac-intel:
-    runs-on: macos-26-intel
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -45,17 +45,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p mac-client-v607/native
-          binary="$(find "$RUNNER_TEMP/raw-vst3sdk-build" -type f -path '*/editorhost.app/Contents/MacOS/editorhost' -print -quit)"
-          if [ -z "$binary" ]; then
-            binary="$(find "$RUNNER_TEMP/raw-vst3sdk-build" -type f -name editorhost -perm -111 -print -quit)"
-          fi
-          test -n "$binary"
-          test "$(stat -f %z "$binary")" -gt 50000
-          cp "$binary" mac-client-v607/native/editorhost
-          chmod 755 mac-client-v607/native/editorhost
+          bundle="$(find "$RUNNER_TEMP/raw-vst3sdk-build" -type d -name 'editorhost.app' -print -quit)"
+          test -n "$bundle"
+          test -s "$bundle/Contents/Info.plist"
+          test -x "$bundle/Contents/MacOS/editorhost"
+          cp -R "$bundle" mac-client-v607/native/editorhost.app
           cp "$RUNNER_TEMP/raw-vst3sdk/LICENSE.txt" mac-client-v607/native/LICENSE_Steinberg_VST3_SDK.txt
-          file mac-client-v607/native/editorhost
-          file mac-client-v607/native/editorhost | grep -q 'x86_64'
+          file mac-client-v607/native/editorhost.app/Contents/MacOS/editorhost
+          file mac-client-v607/native/editorhost.app/Contents/MacOS/editorhost | grep -q 'x86_64'
       - name: Stage full RAW V607 client (Account, Upload, Patch Chain, Control Room)
         run: node scripts/raw-v607-stage-mac-client.cjs
       - name: Install isolated Electron DMG builder
