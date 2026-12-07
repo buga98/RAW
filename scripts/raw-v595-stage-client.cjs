@@ -17,7 +17,25 @@ for(const f of [
  if(!fs.existsSync(path.join(root,f)))throw Error("MISSING_V595_RUNTIME:"+f);
  fs.copyFileSync(path.join(root,f),path.join(target,f));
 }
-const html=fs.readFileSync(path.join(target,"index.html"),"utf8");
+// V603: remove obsolete testing UI from the shipped renderer only.
+// The server transport and native VST3 parameter handling remain untouched.
+const clientHtmlPath=path.join(target,"index.html");
+let cleanHtml=fs.readFileSync(clientHtmlPath,"utf8");
+for(const filename of [
+ "raw-v592-local-parameter-ui.js",
+ "raw-v595-original-parameter-calibration-ui.js",
+ "raw-v596-parameter-inventory-ui.js"
+]){
+ const tag='<script src="'+filename+'"></script>';
+ if(!cleanHtml.includes(tag))throw Error("V603_OBSOLETE_SCRIPT_ANCHOR_MISSING:"+filename);
+ cleanHtml=cleanHtml.replace(tag,"");
+}
+if(!cleanHtml.includes('<script src="raw-v597-original-vst3-live-ui.js"></script>'))
+ throw Error("V603_LIVE_TRANSPORT_SCRIPT_MISSING");
+cleanHtml=cleanHtml.replace("</body>",'  <script src="raw-v603-clean-client-ui.js"></script>\\n</body>');
+fs.writeFileSync(clientHtmlPath,cleanHtml,"utf8");
+fs.copyFileSync(path.join(root,"raw-v603-clean-client-ui.js"),path.join(target,"raw-v603-clean-client-ui.js"));
+const html=fs.readFileSync(clientHtmlPath,"utf8");
 const main=fs.readFileSync(path.join(target,"index.js"),"utf8");
 if(!html.includes("raw-v595-original-parameter-calibration-ui.js")||
  !main.includes('ipcMain.handle("raw-v594-original-vst3"'))
