@@ -10,13 +10,14 @@ process.env.RAW_V591_RELAY_URL="https://raw.lineaplusdev.com";
 process.env.RAW_V579_WINDOWED="1";
 process.env.RAW_V594_BUNDLED_HOST="1";
 process.env.RAW_V595_NATIVE_CAPTURE="1";
+process.env.RAW_V597_UNIVERSAL_PILOT="1";
 const {app,BrowserWindow,ipcMain}=require("electron");
 const path=require("node:path");
 let setupWindow=null,started=false;
 function setup(){
  setupWindow=new BrowserWindow({
   width:520,height:450,minWidth:470,minHeight:420,
-  title:"RAW V5.95 — Original VST3 Host Setup",backgroundColor:"#07111f",
+  title:"RAW V5.97 — Original VST3 Host Setup",backgroundColor:"#07111f",
   autoHideMenuBar:true,webPreferences:{
    preload:path.join(__dirname,"setup-preload.cjs"),
    contextIsolation:true,nodeIntegration:false,sandbox:true,webviewTag:false
