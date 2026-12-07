@@ -15,7 +15,7 @@ test("V606 user-selected audio is sent only through fixed authenticated endpoint
  const browser={fromWebContents:()=>owner};
  const win={getURL:()=>"file:///raw/index.html"};
  const ipc={handle:(id,fn)=>{events.id=id;handler=fn;}};
- const picker={showOpenDialog:async()=>({canceled:false,filePaths:["C:\\Audio\\mix.wav"]})};
+ const picker={showOpenDialog:async()=>({canceled:false,filePaths:[process.platform==="win32"?"C:\\Audio\\mix.wav":"/tmp/mix.wav"]})};
  let sent;
  const registered=register({ipcMain:ipc,BrowserWindow:browser,dialog:picker,
   appUrl:"file:///raw/index.html",env:base,
