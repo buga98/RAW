@@ -221,6 +221,10 @@ app.whenReady().then(()=>{
   createWindow();
   // V5.90: optional authenticated original-audio upload; native file picker,
   // fixed HTTPS endpoint; never accepts renderer-supplied filesystem path.
+  require("./raw-v606-private-audio-upload.cjs").register({
+    ipcMain,BrowserWindow,dialog:require("electron").dialog,
+    appUrl:INDEX_URL,env:process.env
+  });
   require("./raw-v590-electron-audio-upload.cjs").register({
     ipcMain,BrowserWindow,dialog:require("electron").dialog,
     appUrl:INDEX_URL,env:process.env
