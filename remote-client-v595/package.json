@@ -1,8 +1,8 @@
 {
-  "name": "raw-v603-studio-parameter-sync",
-  "version": "6.03.0",
+  "name": "raw-v604-one-click-bettermaker",
+  "version": "6.04.0",
   "private": true,
-  "productName": "RAW Bettermaker Remote V603",
+  "productName": "RAW Bettermaker Remote V604",
   "main": "main.cjs",
   "scripts": {
     "build:win": "electron-builder --win nsis --x64 --publish never"
@@ -12,8 +12,8 @@
     "electron-builder": "26.0.12"
   },
   "build": {
-    "appId": "com.lineaplus.raw.v603.originalvst3",
-    "productName": "RAW VST3 Live Transport V603",
+    "appId": "com.lineaplus.raw.v604.originalvst3",
+    "productName": "RAW Bettermaker Remote V604",
     "asar": true,
     "directories": {
       "output": "dist"
@@ -43,7 +43,7 @@
           ]
         }
       ],
-      "artifactName": "RAW-V603-Original-Bettermaker-Live-Windows-x64-Setup.exe",
+      "artifactName": "RAW-V604-Bettermaker-One-Click-Windows-x64-Setup.exe",
       "signAndEditExecutable": false
     },
     "nsis": {
