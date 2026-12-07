@@ -17,7 +17,7 @@ let setupWindow=null,started=false;
 function setup(){
  setupWindow=new BrowserWindow({
   width:520,height:450,minWidth:470,minHeight:420,
-  title:"RAW V5.97 — Original VST3 Host Setup",backgroundColor:"#07111f",
+  title:"RAW V5.98 — Original VST3 Host Setup",backgroundColor:"#07111f",
   autoHideMenuBar:true,webPreferences:{
    preload:path.join(__dirname,"setup-preload.cjs"),
    contextIsolation:true,nodeIntegration:false,sandbox:true,webviewTag:false
