@@ -61,7 +61,8 @@ jobs:
             "raw-v597-windows-studio-receiver.cjs",
             "raw-v597-vst3-contract.cjs",
             "raw-v597-studio-plugin-host.cjs",
-            "raw-v573-native-inventory.cjs"
+            "raw-v573-native-inventory.cjs",
+            "start-raw-v597-studio.ps1"
           ) | ForEach-Object { Copy-Item $_ "remote-studio-v597/$_" -Force }
           Compress-Archive -Path "remote-studio-v597/*" -DestinationPath "RAW-V597-Windows-Studio-Host.zip" -Force
       - name: Upload native Windows Studio host package
