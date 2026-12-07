@@ -1,8 +1,8 @@
 {
-  "name": "raw-v605-control-room-restore",
-  "version": "6.05.0",
+  "name": "raw-v606-audio-upload-pilot",
+  "version": "6.06.0",
   "private": true,
-  "productName": "RAW Studio V605",
+  "productName": "RAW Studio V606",
   "main": "main.cjs",
   "scripts": {
     "build:win": "electron-builder --win nsis --x64 --publish never"
@@ -12,8 +12,8 @@
     "electron-builder": "26.0.12"
   },
   "build": {
-    "appId": "com.lineaplus.raw.v605.originalvst3",
-    "productName": "RAW Studio V605",
+    "appId": "com.lineaplus.raw.v606.audio",
+    "productName": "RAW Studio V606",
     "asar": true,
     "directories": {
       "output": "dist"
@@ -43,7 +43,7 @@
           ]
         }
       ],
-      "artifactName": "RAW-V605-Control-Room-Windows-x64-Setup.exe",
+      "artifactName": "RAW-V606-Secure-Audio-Windows-x64-Setup.exe",
       "signAndEditExecutable": false
     },
     "nsis": {
