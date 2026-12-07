@@ -9,7 +9,8 @@ fs.rmSync(target,{force:true,recursive:true});
 fs.cpSync(path.join(root,"desktop-beta","app"),target,{recursive:true});
 for(const f of [
  "raw-v592-parameter-contract.cjs","raw-v592-parameter-client.cjs","raw-v592-local-parameter-ui.js",
- "raw-v594-original-host.cjs","raw-v594-original-editor-ui.js","raw-v595-original-parameter-calibration-ui.js","raw-v573-native-inventory.cjs",
+ "raw-v594-original-host.cjs","raw-v594-original-editor-ui.js","raw-v595-original-parameter-calibration-ui.js",
+ "raw-v597-vst3-contract.cjs","raw-v597-vst3-client.cjs","raw-v597-original-vst3-live-ui.js","raw-v573-native-inventory.cjs",
  "raw-v590-electron-audio-upload.cjs","raw-v590-grant-upload-client.cjs",
  "raw-v589-send-audio.cjs","raw-v589-secure-audio-relay.cjs","raw-v573-studio-session.cjs"
 ]){
