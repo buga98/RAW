@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld("RAWNative", Object.freeze({
   // V567 command is validated in main and only accepted from the dedicated viewer window.
   remoteV567: (payload) => ipcRenderer.invoke("raw-v567-remote-command",payload),
   parameterV592: (payload) => ipcRenderer.invoke("raw-v592-parameter-command",payload),
+  parameterV597: (payload) => ipcRenderer.invoke("raw-v597-original-parameter",payload),
   originalVst3: (action) => ipcRenderer.invoke("raw-v594-original-vst3",action),
   onOriginalVst3Parameter: (callback) => {
     if(typeof callback!=="function")return;
