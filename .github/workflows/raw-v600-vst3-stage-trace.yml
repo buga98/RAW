@@ -1,0 +1,64 @@
+name: RAW V600 Windows original Bettermaker native dispatch
+on:
+  push:
+    branches:
+      - feature/raw-v600-vst3-apply-stage-trace
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate V595 original host and V592 data-only transport
+        run: node --test tests/raw-v594-bundled-host.test.cjs tests/raw-v595-live-parameter-capture.test.cjs tests/raw-v596-inventory.test.cjs tests/raw-v597-universal-transport.test.cjs tests/raw-v597-native-studio.test.cjs tests/raw-v598-sync.test.cjs tests/raw-v600-dispatch.test.cjs tests/raw-v593-original-vst3-readiness.test.cjs tests/raw-v592-parameter-data.test.cjs
+      - name: Fetch official Steinberg MIT-licensed VST3 SDK
+        shell: pwsh
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$env:RUNNER_TEMP\raw-vst3sdk"
+          if (!(Test-Path "$env:RUNNER_TEMP\raw-vst3sdk\LICENSE.txt")) { throw "SDK_LICENSE_MISSING" }
+      - name: Instrument official SDK EditorHost for authentic VST3 parameter events
+        shell: pwsh
+        run: node scripts/raw-v600-patch-editorhost.cjs "$env:RUNNER_TEMP\raw-vst3sdk"
+      - name: Compile real Windows x64 editorhost.exe (Visual Studio)
+        shell: pwsh
+        run: |
+          cmake -S "$env:RUNNER_TEMP\raw-vst3sdk" -B "$env:RUNNER_TEMP\raw-vst3sdk-build" -G "Visual Studio 17 2022" -A x64 -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=ON -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF -DSMTG_CREATE_PLUGIN_LINK=OFF
+          if ($LASTEXITCODE -ne 0) { throw "VST3_CMAKE_CONFIGURE_FAILED" }
+          cmake --build "$env:RUNNER_TEMP\raw-vst3sdk-build" --config Release --target editorhost --parallel 4
+          if ($LASTEXITCODE -ne 0) { throw "VST3_EDITORHOST_BUILD_FAILED" }
+      - name: Stage compiled host and mandatory Steinberg attribution
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "remote-client-v595/native" | Out-Null
+          $exe = Get-ChildItem "$env:RUNNER_TEMP\raw-vst3sdk-build" -Recurse -Filter editorhost.exe -File | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
+          if (!$exe -or $exe.Length -lt 50000) { throw "COMPILED_EDITORHOST_EXE_NOT_FOUND" }
+          Copy-Item $exe.FullName "remote-client-v595/native/editorhost.exe" -Force
+          Copy-Item "$env:RUNNER_TEMP\raw-vst3sdk\LICENSE.txt" "remote-client-v595/native/LICENSE_Steinberg_VST3_SDK.txt" -Force
+          Write-Host "Steinberg EditorHost compiled and staged:" $exe.Length "bytes"
+      - name: Stage native VST3 Studio host and receiver
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "remote-studio-v600/native" | Out-Null
+          Copy-Item "remote-client-v595/native/editorhost.exe" "remote-studio-v600/native/editorhost.exe" -Force
+          Copy-Item "remote-client-v595/native/LICENSE_Steinberg_VST3_SDK.txt" "remote-studio-v600/native/LICENSE_Steinberg_VST3_SDK.txt" -Force
+          @(
+            "raw-v597-windows-studio-receiver.cjs",
+            "raw-v597-vst3-contract.cjs",
+            "raw-v597-studio-plugin-host.cjs",
+            "raw-v573-native-inventory.cjs",
+            "start-raw-v600-studio.ps1"
+          ) | ForEach-Object { Copy-Item $_ "remote-studio-v600/$_" -Force }
+          Compress-Archive -Path "remote-studio-v600/*" -DestinationPath "RAW-V600-Windows-Studio-Host.zip" -Force
+      - name: Upload native Windows Studio host package
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAW-V600-Original-Bettermaker-STUDIO-PRIVATE
+          path: RAW-V600-Windows-Studio-Host.zip
+          if-no-files-found: error
+          retention-days: 7
