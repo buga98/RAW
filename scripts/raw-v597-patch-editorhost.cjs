@@ -11,10 +11,13 @@ function patch(input){
  const include="#include <iostream>";
  if(!s.includes(include))throw Error("V597_CPP_INCLUDE_ANCHOR");
  s=s.replace(include,include+"\n"+[
+ '#include <iomanip>',
  '#include <deque>','#include <mutex>','#include <thread>',
  '#include <sstream>','#include <cstdlib>','#include <cstring>',
  '#if defined(_WIN32)','#include <windows.h>','#endif'
  ].join("\n"));
+ // Keep full normalized precision across native stdout; do not quantize to 6 digits.
+ s=s.replace('std::cout << "RAW_V595_EDIT "', 'std::cout << std::fixed << std::setprecision(15) << "RAW_V595_EDIT "');
  const head="static IEditController* gRawV595Controller = nullptr;";
  if(!s.includes(head))throw Error("V597_CPP_CONTROLLER_ANCHOR");
  const code=[
