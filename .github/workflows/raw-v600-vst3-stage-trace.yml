@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate V595 original host and V592 data-only transport
-        run: node --test tests/raw-v594-bundled-host.test.cjs tests/raw-v595-live-parameter-capture.test.cjs tests/raw-v596-inventory.test.cjs tests/raw-v597-universal-transport.test.cjs tests/raw-v597-native-studio.test.cjs tests/raw-v598-sync.test.cjs tests/raw-v600-dispatch.test.cjs tests/raw-v593-original-vst3-readiness.test.cjs tests/raw-v592-parameter-data.test.cjs
+        run: node --test tests/raw-v594-bundled-host.test.cjs tests/raw-v595-live-parameter-capture.test.cjs tests/raw-v596-inventory.test.cjs tests/raw-v597-universal-transport.test.cjs tests/raw-v597-native-studio.test.cjs tests/raw-v598-sync.test.cjs tests/raw-v599-dispatch.test.cjs tests/raw-v593-original-vst3-readiness.test.cjs tests/raw-v592-parameter-data.test.cjs
       - name: Fetch official Steinberg MIT-licensed VST3 SDK
         shell: pwsh
         run: |
