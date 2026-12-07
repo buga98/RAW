@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $env:RAW_V591_RELAY_URL = 'https://raw.lineaplusdev.com'
-$env:RAW_V598_STUDIO_APPLY = '1'
+$env:RAW_V597_STUDIO_APPLY = '1'
 $secret = Read-Host 'New rotated STUDIO token' -AsSecureString
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
 try { $env:RAW_V591_STUDIO_TOKEN = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
