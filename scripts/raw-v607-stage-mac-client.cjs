@@ -57,7 +57,7 @@ if(main.includes(allowed))main=main.replace(allowed,'false && TEST_MODE && proce
 if(!main.includes('require("./raw-v606-private-audio-upload.cjs").register'))
  throw Error("V607_AUDIO_IPC_MISSING");
 fs.writeFileSync(mainPath,main);
-const nativeHost=path.join(root,"mac-client-v607","native","editorhost");
+const nativeHost=path.join(root,"mac-client-v607","native","editorhost.app","Contents","MacOS","editorhost");
 if(!fs.existsSync(nativeHost)||fs.statSync(nativeHost).size<50000)throw Error("V607_MAC_SDK_HOST_MISSING");
 const license=path.join(root,"mac-client-v607","native","LICENSE_Steinberg_VST3_SDK.txt");
 if(!fs.existsSync(license))throw Error("V607_STEINBERG_ATTRIBUTION_MISSING");
