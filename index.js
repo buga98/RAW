@@ -62,6 +62,12 @@ ipcMain.handle("raw-runtime-info",event=>({
 // V594 local original VST3 EditorHost — bundled Steinberg host, vendor plugin external.
 const rawV594Host=process.env.RAW_V594_BUNDLED_HOST==="1"
   ?require("./raw-v594-original-host.cjs").createHost({
+    onParameter:process.env.RAW_V595_NATIVE_CAPTURE==="1"?(parameter)=>{
+      for(const win of BrowserWindow.getAllWindows()){
+        if(!win.isDestroyed()&&isLocalAppUrl(win.webContents.getURL()))
+          win.webContents.send("raw-v596-original-param-info",parameter);
+      }
+    }:null,
     onEdit:process.env.RAW_V595_NATIVE_CAPTURE==="1"?(edit)=>{
       for(const win of BrowserWindow.getAllWindows()){
         if(!win.isDestroyed()&&isLocalAppUrl(win.webContents.getURL()))
