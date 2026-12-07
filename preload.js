@@ -12,6 +12,15 @@ contextBridge.exposeInMainWorld("RAWNative", Object.freeze({
   remoteV567: (payload) => ipcRenderer.invoke("raw-v567-remote-command",payload),
   parameterV592: (payload) => ipcRenderer.invoke("raw-v592-parameter-command",payload),
   originalVst3: (action) => ipcRenderer.invoke("raw-v594-original-vst3",action),
+  onOriginalVst3Parameter: (callback) => {
+    if(typeof callback!=="function")return;
+    ipcRenderer.on("raw-v596-original-param-info",(_event,data)=>{
+      if(data&&Number.isSafeInteger(data.id)&&Number.isSafeInteger(data.stepCount)&&
+        typeof data.title==="string"&&Number.isFinite(data.defaultNormalized))
+        callback({id:data.id,stepCount:data.stepCount,flags:data.flags,
+          defaultNormalized:data.defaultNormalized,title:data.title.slice(0,128)});
+    });
+  },
   onOriginalVst3Edit: (callback) => {
     if(typeof callback!=="function")return;
     ipcRenderer.on("raw-v595-original-param-edit",(_event,data)=>{

@@ -5,7 +5,7 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process");
 const {findOriginalVst3}=require("./raw-v573-native-inventory.cjs");
 function createHost({resources=process.resourcesPath,platform=process.platform,
- exists=fs.existsSync,find=findOriginalVst3,spawn=cp.spawn,onEdit=null}={}){
+ exists=fs.existsSync,find=findOriginalVst3,spawn=cp.spawn,onEdit=null,onParameter=null}={}){
  let child=null,stdoutBuffer="";
  const hostPath=path.join(resources,"native","editorhost.exe");
  const allowedRoot="C:\\Program Files\\Common Files\\VST3";
@@ -31,15 +31,24 @@ function createHost({resources=process.resourcesPath,platform=process.platform,
   if(!info.vendorPluginInstalled)return {ok:false,code:"INSTALL_OFFICIAL_BETTERMAKER_VST3"};
   if(child&&child.exitCode===null&&!child.killed)return {ok:true,code:"ORIGINAL_EDITOR_ALREADY_OPEN"};
   try{
-   child=spawn(hostPath,onEdit?["--componentHandler",info.plugin]:[info.plugin],
-    {shell:false,windowsHide:false,stdio:onEdit?["ignore","pipe","ignore"]:"ignore"});
-   if(onEdit&&child.stdout){
+   child=spawn(hostPath,(onEdit||onParameter)?["--componentHandler",info.plugin]:[info.plugin],
+    {shell:false,windowsHide:false,stdio:(onEdit||onParameter)?["ignore","pipe","ignore"]:"ignore"});
+   if((onEdit||onParameter)&&child.stdout){
     stdoutBuffer="";
     child.stdout.on("data",chunk=>{
      stdoutBuffer+=String(chunk);
      if(stdoutBuffer.length>32768)stdoutBuffer=stdoutBuffer.slice(-4096);
      for(let end; (end=stdoutBuffer.indexOf("\n"))>=0;){
       const line=stdoutBuffer.slice(0,end).trim();stdoutBuffer=stdoutBuffer.slice(end+1);
+      const meta=/^RAW_V596_PARAM (\d{1,10}) (\d+) (\d+) (\d+(?:\.\d+)?) (.{1,128})$/.exec(line);
+      if(meta&&onParameter){
+       const parameter={id:Number(meta[1]),stepCount:Number(meta[2]),
+        flags:Number(meta[3]),defaultNormalized:Number(meta[4]),title:meta[5].replace(/_/g," ")};
+       if(Number.isSafeInteger(parameter.id)&&parameter.id>=0&&parameter.id<=4294967295&&
+         Number.isSafeInteger(parameter.stepCount)&&parameter.stepCount>=0&&
+         Number.isFinite(parameter.defaultNormalized)&&parameter.defaultNormalized>=0&&parameter.defaultNormalized<=1)
+        try{onParameter(parameter);}catch{}
+      }
       const m=/^RAW_V595_EDIT (\d{1,10}) (\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i.exec(line);
       if(!m)continue;
       const id=Number(m[1]),normalized=Number(m[2]),plain=Number(m[3]);

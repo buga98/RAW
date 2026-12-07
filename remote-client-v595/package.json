@@ -1,18 +1,57 @@
 {
-"name":"raw-v595-original-editorhost","version":"5.95.0","private":true,
-"productName":"RAW Original VST3 Host V595","main":"main.cjs",
-"scripts":{"build:win":"electron-builder --win nsis --x64 --publish never"},
-"devDependencies":{"electron":"42.11.18","electron-builder":"26.0.12"},
-"build":{
- "appId":"com.lineaplus.raw.v595.originalhostpilot",
- "productName":"RAW Original VST3 Host V595",
- "asar":true,"directories":{"output":"dist"},
- "files":["main.cjs","setup.*","setup-preload.cjs","app/**/*"],
- "extraResources":[{"from":"native","to":"native","filter":["**/*"]}],
- "publish":null,
- "win":{"target":[{"target":"nsis","arch":["x64"]}],
- "artifactName":"RAW-V595-Original-Bettermaker-Live-Windows-x64-Setup.exe","signAndEditExecutable":false},
- "nsis":{"oneClick":false,"perMachine":false,"allowToChangeInstallationDirectory":true,
- "createDesktopShortcut":true,"createStartMenuShortcut":true}
-}
+  "name": "raw-v596-vst3-parameter-inventory",
+  "version": "5.96.0",
+  "private": true,
+  "productName": "RAW VST3 Parameter Inventory V596",
+  "main": "main.cjs",
+  "scripts": {
+    "build:win": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "42.11.18",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.lineaplus.raw.v596.vst3inventory",
+    "productName": "RAW VST3 Parameter Inventory V596",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "setup.*",
+      "setup-preload.cjs",
+      "app/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "native",
+        "to": "native",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "publish": null,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "RAW-V596-Bettermaker-Parameter-Inventory-Windows-x64-Setup.exe",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
 }
