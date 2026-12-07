@@ -1,0 +1,81 @@
+name: RAW V607 Mac DMG cross-build x64
+on:
+  push:
+    branches:
+      - feature/raw-v607-mac-intel-original-client
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac-intel:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Mac VST3 safety and existing RAW upload transport
+        run: |
+          node --test tests/raw-v607-mac-host.test.cjs tests/raw-v606-private-audio-upload.test.cjs tests/raw-v589-secure-audio-transfer.test.cjs tests/raw-v597-universal-transport.test.cjs
+      - name: Fetch official Steinberg VST3 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/raw-vst3sdk"
+          test -f "$RUNNER_TEMP/raw-vst3sdk/LICENSE.txt"
+      - name: Instrument original-VST3 edit and parameter enumeration on macOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/raw-v596-patch-editorhost.cjs "$RUNNER_TEMP/raw-vst3sdk"
+      - name: Compile real x64 macOS Steinberg VST3 EditorHost
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S "$RUNNER_TEMP/raw-vst3sdk" -B "$RUNNER_TEMP/raw-vst3sdk-build" \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+            -DCMAKE_PROJECT_INCLUDE="$GITHUB_WORKSPACE/scripts/raw-v607-mac-cmake-init.cmake" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=ON -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF \
+            -DSMTG_CREATE_PLUGIN_LINK=OFF
+          cmake --build "$RUNNER_TEMP/raw-vst3sdk-build" --config Release --target editorhost --parallel 3
+      - name: Stage native Intel Mac host and SDK license
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p mac-client-v607/native
+          binary="$(find "$RUNNER_TEMP/raw-vst3sdk-build" -type f -path '*/editorhost.app/Contents/MacOS/editorhost' -print -quit)"
+          if [ -z "$binary" ]; then
+            binary="$(find "$RUNNER_TEMP/raw-vst3sdk-build" -type f -name editorhost -perm -111 -print -quit)"
+          fi
+          test -n "$binary"
+          test "$(stat -f %z "$binary")" -gt 50000
+          cp "$binary" mac-client-v607/native/editorhost
+          chmod 755 mac-client-v607/native/editorhost
+          cp "$RUNNER_TEMP/raw-vst3sdk/LICENSE.txt" mac-client-v607/native/LICENSE_Steinberg_VST3_SDK.txt
+          file mac-client-v607/native/editorhost
+          file mac-client-v607/native/editorhost | grep -q 'x86_64'
+      - name: Stage full RAW V607 client (Account, Upload, Patch Chain, Control Room)
+        run: node scripts/raw-v607-stage-mac-client.cjs
+      - name: Install isolated Electron DMG builder
+        working-directory: mac-client-v607
+        run: npm install --no-audit --no-fund
+      - name: Build unsigned Intel Mac DMG
+        working-directory: mac-client-v607
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:mac
+      - name: Verify installable Intel DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s mac-client-v607/dist/RAW-V607-Mac-Intel-Client.dmg
+          ls -lh mac-client-v607/dist/*.dmg
+      - name: Upload RAW Intel Mac DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAW-V607-Intel-Mac-Client-PRIVATE
+          path: mac-client-v607/dist/RAW-V607-Mac-Intel-Client.dmg
+          retention-days: 7
+          if-no-files-found: error
