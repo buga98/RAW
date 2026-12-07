@@ -1,67 +1,74 @@
-/* RAW V603 client-only, minimal original Bettermaker transport surface.
- * Keeps the V598 native VST3 transport implementation unchanged.
+/* RAW V605: user-facing Bettermaker controls live INSIDE the real Control Room.
+ * Existing Account, Upload, Patch Chain, Sessions and other RAW screens stay intact.
+ * V598/V602 transport remains authoritative; this view only invokes its buttons.
  */
 (()=>{
 "use strict";
 if(!window.RAWNative?.originalVst3||!window.RAWNative?.parameterV597)return;
-const root=document.createElement("main");
-root.id="rawV603Client";
-root.setAttribute("aria-label","RAW Bettermaker Remote");
-root.style.cssText="position:fixed;inset:0;z-index:2147483640;overflow:auto;background:radial-gradient(ellipse at 30% 0%,#14324a 0%,#081420 53%,#06101a 100%);color:#eaf5fa;font:15px/1.5 Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box";
-const panel=document.createElement("div");
-panel.style.cssText="width:min(580px,100%);background:rgba(13,31,45,.95);border:1px solid #33586c;border-radius:20px;box-shadow:0 20px 70px #0009;padding:30px;box-sizing:border-box";
-const logo=document.createElement("div");logo.textContent="RAW · STUDIO";logo.style.cssText="color:#6be0d1;letter-spacing:3px;font-size:13px;font-weight:800";
-const h=document.createElement("h1");h.textContent="Original Bettermaker";h.style.cssText="font-size:30px;line-height:1.2;margin:14px 0 6px";
-const sub=document.createElement("p");sub.textContent="Udaljeno upravljanje originalnim VST3 kontrolama";sub.style.cssText="margin:0 0 26px;color:#a6c1ce";
-const open=document.createElement("button");open.textContent="Pokreni Bettermaker";open.style.cssText="width:100%;padding:16px;border:0;border-radius:10px;background:#1cbba8;color:#052126;font-size:16px;font-weight:800;cursor:pointer";
-const controls=document.createElement("div");controls.style.cssText="display:flex;gap:12px;margin-top:12px";
-const stop=document.createElement("button");stop.textContent="Zaustavi prijenos";stop.style.cssText="width:100%;padding:13px;border:1px solid #527083;background:#1a2935;border-radius:9px;color:#eaf5fa;font-weight:700;cursor:pointer";
-controls.append(stop);
-const state=document.createElement("div");state.setAttribute("role","status");state.setAttribute("aria-live","polite");state.style.cssText="margin-top:20px;padding:13px 15px;border-radius:9px;background:#10293a;border:1px solid #294759;color:#d4edf2";
-state.textContent="Spremno · pokreni Bettermaker";
-const helper=document.createElement("p");helper.textContent="Jednim klikom otvaraš originalni Bettermaker i automatski uključuješ upravljanje. Za prekid koristi Zaustavi prijenos.";helper.style.cssText="font-size:13px;color:#99b2bf;margin:14px 0 0";
-panel.append(logo,h,sub,open,controls,state,helper);root.append(panel);document.body.append(root);
-const original=document.getElementById("rawV594OriginalEditor");
-const originalButtons=original?.querySelectorAll("button")||[];
-const transport=Array.from(originalButtons).find(b=>/POKRENI PRIJENOS ORIGINALNIH PARAMETARA/.test(b.textContent||""));
-const transportStop=Array.from(originalButtons).find(b=>b.textContent?.trim()==="ZAUSTAVI");
-const transportState=original?.querySelector('section[style*="margin-top: 12px"] [role="status"]')||
- Array.from(original?.querySelectorAll('[role="status"]')||[]).at(-1);
-let active=false,opening=false;
+const page=document.getElementById("plugin");
+const header=page?.querySelector(".screen-head");
+const bridge=document.getElementById("rawV594OriginalEditor");
+if(!page||!header||!bridge)return;
+const buttons=Array.from(bridge.querySelectorAll("button"));
+const arm=buttons.find(b=>(b.textContent||"").includes("POKRENI PRIJENOS ORIGINALNIH PARAMETARA"));
+const disarm=buttons.find(b=>b.textContent?.trim()==="ZAUSTAVI");
+const bridgeStatus=Array.from(bridge.querySelectorAll('[role="status"]')).at(-1);
+if(!arm||!disarm)return;
+// Hide only the legacy diagnostics panel. Keep its event listeners and transfer
+// code alive, so the proven native VST3 protocol is not changed.
+bridge.hidden=true;
+bridge.style.display="none";
+const card=document.createElement("section");
+card.id="rawV605BettermakerControl";
+card.setAttribute("aria-label","Bettermaker remote control");
+card.style.cssText="margin:12px 0;padding:16px;border:1px solid #326477;background:#0b1c2a;border-radius:12px;color:#d9eff6;font:14px Segoe UI,Arial";
+const heading=document.createElement("div");
+heading.textContent="BETTERMAKER";
+heading.style.cssText="font-weight:800;letter-spacing:1px;margin-bottom:12px";
+const open=document.createElement("button");
+open.type="button";open.textContent="Pokreni Bettermaker";
+open.style.cssText="padding:12px 18px;border:0;border-radius:8px;background:#1aab98;color:#07151b;font-weight:800;cursor:pointer";
+const stop=document.createElement("button");
+stop.type="button";stop.textContent="Zaustavi prijenos";
+stop.style.cssText="padding:12px 16px;margin-left:10px;border:1px solid #507586;border-radius:8px;background:#152b3c;color:#fff;cursor:pointer";
+const status=document.createElement("div");
+status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+status.style.cssText="margin-top:12px;color:#c6dee8";
+status.textContent="Spremno · otvori Bettermaker";
+const note=document.createElement("div");
+note.textContent="Izvorni VST3 plugin otvara se u zasebnom prozoru. Prijenos se aktivira automatski.";
+note.style.cssText="font-size:12px;color:#9eb9c6;margin-top:8px";
+card.append(heading,open,stop,status,note);
+header.after(card);
+let active=false,opening=false,error="";
 function refresh(){
- const message=transportState?.textContent||"";
+ const message=bridgeStatus?.textContent||"";
+ if(error){status.textContent=error;return;}
  if(/GREŠKA:|Greška prijenosa:|NO_ACK|READBACK_MISMATCH/.test(message)){
-  state.textContent="Provjeri vezu sa Studiom · "+message.slice(-170);
-  state.style.borderColor="#cc7967";return;
+  status.textContent="Problem pri prijenosu · provjeri Studio";return;
  }
- state.style.borderColor="#294759";
- state.textContent=active
-  ? (/VST3 primijenio: [1-9]/.test(message)?"Prijenos aktivan · promjene potvrđene u Studiu":"Prijenos aktivan · spremno za upravljanje")
-  :"Prijenos zaustavljen";
+ if(!active){status.textContent="Prijenos zaustavljen";return;}
+ status.textContent=/VST3 primijenio: [1-9]/.test(message)
+  ?"Prijenos aktivan · promjene potvrđene u Studiu"
+  :"Prijenos aktivan · upravljaj Bettermakerom";
 }
 open.addEventListener("click",async()=>{
- if(opening)return;opening=true;open.disabled=true;state.textContent="Otvaram originalni Bettermaker…";
+ if(opening)return;
+ opening=true;open.disabled=true;error="";
+ status.textContent="Otvaram originalni Bettermaker…";
  try{
   const result=await window.RAWNative.originalVst3("open");
   if(!result?.ok){
-   transportStop?.click();active=false;
-   state.textContent="Bettermaker nije otvoren: "+String(result?.code||"Provjeri instalaciju");
-   return;
+   disarm.click();active=false;
+   error="Otvaranje nije uspjelo: "+String(result?.code||"Provjeri instalaciju");
+   refresh();return;
   }
-  if(!transport){
-   active=false;state.textContent="Bettermaker je otvoren, ali modul prijenosa nije dostupan";
-   return;
-  }
-  // Arm the existing, proven V598/V602 original-VST3 transport immediately.
-  // Never claim that Studio applied a parameter before the first acknowledged edit.
-  transport.click();active=true;refresh();
- }catch{transportStop?.click();active=false;state.textContent="Nije moguće otvoriti Bettermaker";}
- finally{opening=false;open.disabled=false;}
+  arm.click();active=true;refresh();
+ }catch{
+  disarm.click();active=false;error="Nije moguće otvoriti Bettermaker";refresh();
+ }finally{opening=false;open.disabled=false;}
 });
-stop.addEventListener("click",()=>{
- transportStop?.click();active=false;refresh();
-});
-if(transportState&&typeof MutationObserver==="function"){
- new MutationObserver(refresh).observe(transportState,{childList:true,characterData:true,subtree:true});
-}
+stop.addEventListener("click",()=>{disarm.click();active=false;error="";refresh();});
+if(bridgeStatus&&typeof MutationObserver==="function")
+ new MutationObserver(refresh).observe(bridgeStatus,{childList:true,characterData:true,subtree:true});
 })();
