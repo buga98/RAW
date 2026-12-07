@@ -17,10 +17,16 @@ function createClient({relayUrl,clientToken,fetcher=fetch}={}){
    const r=await response.json();
    if(!response.ok||r.ok!==true||r.received!==true||
      r.id!==cmd.id||r.normalized!==cmd.normalized||r.seq!==cmd.seq)
-    return {ok:false,code:r.code||"STUDIO_NOT_RECEIVED"};
+    return {ok:false,code:r.code||"STUDIO_NOT_RECEIVED",
+      received:r.received===true,pluginApplied:r.pluginApplied===true,
+      pluginReadbackNormalized:typeof r.pluginReadbackNormalized==="number"?r.pluginReadbackNormalized:null,
+      pluginVendorDisplay:typeof r.pluginVendorDisplay==="string"?r.pluginVendorDisplay:null,
+      pluginMatchesRequested:r.pluginMatchesRequested===true,id:cmd.id,normalized:cmd.normalized,seq:cmd.seq};
    return {ok:true,received:true,verified:r.verified===true,pluginApplied:r.pluginApplied===true,
      pluginReadbackNormalized:typeof r.pluginReadbackNormalized==="number"?r.pluginReadbackNormalized:null,
-     pluginMatchesRequested:r.pluginMatchesRequested===true,code:r.code,id:cmd.id,
+     pluginMatchesRequested:r.pluginMatchesRequested===true,
+     pluginVendorDisplay:typeof r.pluginVendorDisplay==="string"?r.pluginVendorDisplay:null,
+     code:r.code,id:cmd.id,
      normalized:cmd.normalized,seq:cmd.seq};
   }catch{return {ok:false,code:"STUDIO_UNREACHABLE"};}
  };

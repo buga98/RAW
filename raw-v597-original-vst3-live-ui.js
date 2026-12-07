@@ -9,18 +9,18 @@ const host=document.getElementById("rawV594OriginalEditor");if(!host)return;
 const legacy=document.querySelector("#rawV594OriginalEditor section");
 if(legacy&&legacy.textContent.includes("V595"))legacy.hidden=true;
 const box=document.createElement("section");box.style.cssText="margin-top:12px;padding:14px;border:1px solid #278f8c;border-radius:10px";
-const title=document.createElement("strong");title.textContent="V597 · ORIGINALNI BETTERMAKER → WINDOWS STUDIO";
+const title=document.createElement("strong");title.textContent="V598 · ORIGINALNI BETTERMAKER → WINDOWS STUDIO";
 const desc=document.createElement("p");desc.style.cssText="font-size:12px;color:#bad2dc";
-desc.textContent="Prijenos svih originalnih VST3 ParamID-jeva u normalized formatu. Studio trenutno samo potvrđuje PRIMITAK; fizički uređaj još ne prima naredbe.";
+desc.textContent="Izvorni VST3 parametri → Studio VST3 kontroler; vraćamo očitanu vrijednost i originalni Bettermaker prikaz. USB hardver još nije potvrđen.";
 const arm=document.createElement("button");arm.textContent="POKRENI PRIJENOS ORIGINALNIH PARAMETARA";
 arm.style.cssText="background:#1aab98;border:0;border-radius:6px;padding:10px;color:#061a1a;font-weight:700;cursor:pointer";
 const stop=document.createElement("button");stop.textContent="ZAUSTAVI";stop.style.cssText="margin-left:8px;padding:10px";
 const status=document.createElement("p");status.setAttribute("role","status");status.textContent="Prijenos nije aktiviran.";
-const known=new Set(),pending=new Map();let armed=false,busy=false,sequence=0,received=0,pluginApplied=0,lastReadback=null;
+const known=new Set(),pending=new Map();let armed=false,busy=false,sequence=0,received=0,pluginApplied=0,lastReadback=null,lastDisplay=null,lastProblem="";
 function refresh(){status.textContent=(armed?"AKTIVAN":"ZAUSTAVLJEN")+
  " · poznatih VST3 parametara: "+known.size+
  " · Studio primio: "+received+" · VST3 primijenio: "+pluginApplied+" · readback: "+(lastReadback??"—")+" · na čekanju: "+pending.size+
- " · fizički uređaj NIJE potvrđen";}
+ " · prikaz: "+(lastDisplay??"—")+" · fizički uređaj NIJE potvrđen"+(lastProblem?" · GREŠKA: "+lastProblem:"");}
 arm.addEventListener("click",()=>{armed=true;refresh();});
 stop.addEventListener("click",()=>{armed=false;pending.clear();refresh();});
 box.append(title,desc,arm,stop,status);host.append(box);
@@ -40,14 +40,20 @@ async function send(){
    });
    if(result?.received===true&&result?.id===id&&result?.normalized===value){
     received++;
-    if(result.pluginApplied===true){pluginApplied++;lastReadback=result.pluginReadbackNormalized;
-      if(!result.pluginMatchesRequested)status.textContent="Studio VST3 očitanje razlikuje se od tražene vrijednosti za ParamID "+id;
+    if(result.pluginApplied===true){
+      pluginApplied++;lastReadback=result.pluginReadbackNormalized;
+      lastDisplay=result.pluginVendorDisplay;
+      lastProblem=result.pluginMatchesRequested?"":"STUDIO_READBACK_MISMATCH ParamID="+id;
+    }else{
+      lastProblem=result.code||"STUDIO_RECEIVED_BUT_NOT_APPLIED";
     }
     refresh();
    }
    else{
-     status.textContent="V597 Studio nije potvrdio ParamID "+id+" · "+
-      (result?.code||"NO_ACK")+". Provjeri VPS i Windows Studio receiver.";
+     lastReadback=result?.pluginReadbackNormalized??lastReadback;
+     lastDisplay=result?.pluginVendorDisplay??lastDisplay;
+     lastProblem="ParamID "+id+" · "+(result?.code||"NO_ACK");
+     refresh();
    }
   }
  }catch(e){status.textContent="Greška prijenosa: "+String(e.message||"UNKNOWN").slice(0,100);}
