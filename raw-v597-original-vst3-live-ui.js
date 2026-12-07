@@ -50,6 +50,8 @@ async function send(){
     refresh();
    }
    else{
+     lastReadback=result?.pluginReadbackNormalized??lastReadback;
+     lastDisplay=result?.pluginVendorDisplay??lastDisplay;
      lastProblem="ParamID "+id+" · "+(result?.code||"NO_ACK");
      refresh();
    }
