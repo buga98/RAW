@@ -27,7 +27,7 @@ function pluginPath({exists=fs.existsSync,readdir=fs.readdirSync}={}){
 function createHost({resources=process.resourcesPath,platform=process.platform,
  exists=fs.existsSync,find=pluginPath,spawn=cp.spawn,onEdit=null,onParameter=null}={}){
  let child=null,buffer="";
- const host=path.join(resources,"native","editorhost");
+ const host=path.join(resources,"native","editorhost.app","Contents","MacOS","editorhost");
  function status(){
   const plugin=platform==="darwin"?find({exists}):null;
   const hostIncluded=platform==="darwin"&&exists(host);
