@@ -16,10 +16,10 @@ const arm=document.createElement("button");arm.textContent="POKRENI PRIJENOS ORI
 arm.style.cssText="background:#1aab98;border:0;border-radius:6px;padding:10px;color:#061a1a;font-weight:700;cursor:pointer";
 const stop=document.createElement("button");stop.textContent="ZAUSTAVI";stop.style.cssText="margin-left:8px;padding:10px";
 const status=document.createElement("p");status.setAttribute("role","status");status.textContent="Prijenos nije aktiviran.";
-const known=new Set(),pending=new Map();let armed=false,busy=false,sequence=0,received=0;
+const known=new Set(),pending=new Map();let armed=false,busy=false,sequence=0,received=0,pluginApplied=0,lastReadback=null;
 function refresh(){status.textContent=(armed?"AKTIVAN":"ZAUSTAVLJEN")+
  " · poznatih VST3 parametara: "+known.size+
- " · Studio potvrdio: "+received+" · na čekanju: "+pending.size+
+ " · Studio primio: "+received+" · VST3 primijenio: "+pluginApplied+" · readback: "+(lastReadback??"—")+" · na čekanju: "+pending.size+
  " · fizički uređaj NIJE potvrđen";}
 arm.addEventListener("click",()=>{armed=true;refresh();});
 stop.addEventListener("click",()=>{armed=false;pending.clear();refresh();});
@@ -38,7 +38,13 @@ async function send(){
    const result=await window.RAWNative.parameterV597({
      id,normalized:value,seq:++sequence,source:"original-bettermaker-vst3"
    });
-   if(result?.received===true&&result?.id===id&&result?.normalized===value)received++;
+   if(result?.received===true&&result?.id===id&&result?.normalized===value){
+    received++;
+    if(result.pluginApplied===true){pluginApplied++;lastReadback=result.pluginReadbackNormalized;
+      if(!result.pluginMatchesRequested)status.textContent="Studio VST3 očitanje razlikuje se od tražene vrijednosti za ParamID "+id;
+    }
+    refresh();
+   }
    else{
      status.textContent="V597 Studio nije potvrdio ParamID "+id+" · "+
       (result?.code||"NO_ACK")+". Provjeri VPS i Windows Studio receiver.";
