@@ -31,5 +31,6 @@ contextBridge.exposeInMainWorld("RAWNative", Object.freeze({
   },
   studioV573: (command,options) => ipcRenderer.invoke("raw-v573-studio-session",command,options),
   uploadOriginalV590: (idToken,sessionId) => ipcRenderer.invoke("raw-v590-pick-and-upload",{idToken,sessionId}),
+  privateAudioUploadV606: () => ipcRenderer.invoke("raw-v606-private-audio-upload"),
   nativeStudioV576: (command,deviceId) => ipcRenderer.invoke("raw-v576-studio-device",command,deviceId)
 }));
