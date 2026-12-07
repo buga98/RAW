@@ -37,7 +37,7 @@ fs.writeFileSync(clientHtmlPath,cleanHtml,"utf8");
 fs.copyFileSync(path.join(root,"raw-v603-clean-client-ui.js"),path.join(target,"raw-v603-clean-client-ui.js"));
 const html=fs.readFileSync(clientHtmlPath,"utf8");
 const main=fs.readFileSync(path.join(target,"index.js"),"utf8");
-if(!html.includes("raw-v595-original-parameter-calibration-ui.js")||
+if(!html.includes("raw-v603-clean-client-ui.js")||\n !html.includes("raw-v597-original-vst3-live-ui.js")||
  !main.includes('ipcMain.handle("raw-v594-original-vst3"'))
  throw Error("V595_ORIGINAL_HOST_UI_NOT_STAGED");
 const exe=path.join(root,"remote-client-v595","native","editorhost.exe");
