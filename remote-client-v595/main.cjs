@@ -1,5 +1,5 @@
 "use strict";
-// RAW V595 test: local RAW Bettermaker, parameter-only HTTPS, no remote screen.
+// RAW V603 clean client: original Bettermaker VST3 parameter transport.
 process.env.RAW_TEST_MODE="1";
 process.env.RAW_DESKTOP_BETA="0";
 process.env.RAW_V567_REMOTE_PILOT="0";
@@ -17,7 +17,7 @@ let setupWindow=null,started=false;
 function setup(){
  setupWindow=new BrowserWindow({
   width:520,height:450,minWidth:470,minHeight:420,
-  title:"RAW V5.98 — Original VST3 Host Setup",backgroundColor:"#07111f",
+  title:"RAW V603 — Original VST3 Host Setup",backgroundColor:"#07111f",
   autoHideMenuBar:true,webPreferences:{
    preload:path.join(__dirname,"setup-preload.cjs"),
    contextIsolation:true,nodeIntegration:false,sandbox:true,webviewTag:false
