@@ -54,17 +54,17 @@ jobs:
       - name: Stage native VST3 Studio host and receiver
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force "remote-studio-v597/native" | Out-Null
-          Copy-Item "remote-client-v595/native/editorhost.exe" "remote-studio-v597/native/editorhost.exe" -Force
-          Copy-Item "remote-client-v595/native/LICENSE_Steinberg_VST3_SDK.txt" "remote-studio-v597/native/LICENSE_Steinberg_VST3_SDK.txt" -Force
+          New-Item -ItemType Directory -Force "remote-studio-v598/native" | Out-Null
+          Copy-Item "remote-client-v595/native/editorhost.exe" "remote-studio-v598/native/editorhost.exe" -Force
+          Copy-Item "remote-client-v595/native/LICENSE_Steinberg_VST3_SDK.txt" "remote-studio-v598/native/LICENSE_Steinberg_VST3_SDK.txt" -Force
           @(
             "raw-v597-windows-studio-receiver.cjs",
             "raw-v597-vst3-contract.cjs",
             "raw-v597-studio-plugin-host.cjs",
             "raw-v573-native-inventory.cjs",
-            "start-raw-v597-studio.ps1"
-          ) | ForEach-Object { Copy-Item $_ "remote-studio-v597/$_" -Force }
-          Compress-Archive -Path "remote-studio-v597/*" -DestinationPath "RAW-V598-Windows-Studio-Host.zip" -Force
+            "start-raw-v598-studio.ps1"
+          ) | ForEach-Object { Copy-Item $_ "remote-studio-v598/$_" -Force }
+          Compress-Archive -Path "remote-studio-v598/*" -DestinationPath "RAW-V598-Windows-Studio-Host.zip" -Force
       - name: Upload native Windows Studio host package
         uses: actions/upload-artifact@v4
         with:
