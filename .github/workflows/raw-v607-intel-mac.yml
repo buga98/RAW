@@ -2,13 +2,13 @@ name: RAW V607 original Bettermaker Intel macOS DMG
 on:
   push:
     branches:
-      - feature/raw-v607-mac-intel-original-client
+      - feature/raw-v608-mac-fixed-intel
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   mac-intel:
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
