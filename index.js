@@ -75,6 +75,22 @@ const rawV594Host=process.env.RAW_V594_BUNDLED_HOST==="1"
       }
     }:null
   }):null;
+let rawV597Sender=null;
+ipcMain.handle("raw-v597-original-parameter",(event,input)=>{
+ const owner=BrowserWindow.fromWebContents(event.sender);
+ if(!TEST_MODE||process.env.RAW_V597_UNIVERSAL_PILOT!=="1"||
+   !owner||owner.isDestroyed()||!isLocalAppUrl(event.sender.getURL()))
+  return {ok:false,code:"V597_DISABLED_OR_UNTRUSTED"};
+ const {validate}=require("./raw-v597-vst3-contract.cjs");
+ const cmd=validate(input);
+ if(!cmd)return {ok:false,code:"INVALID_VST3_PARAMETER"};
+ try{
+  if(!rawV597Sender)rawV597Sender=require("./raw-v597-vst3-client.cjs").createClient({
+    relayUrl:process.env.RAW_V591_RELAY_URL,clientToken:process.env.RAW_V591_CLIENT_TOKEN
+  });
+  return rawV597Sender(cmd);
+ }catch{return {ok:false,code:"V597_TRANSPORT_SETUP_FAILED"};}
+});
 ipcMain.handle("raw-v594-original-vst3",(event,action)=>{
  const owner=BrowserWindow.fromWebContents(event.sender);
  if(!TEST_MODE||!rawV594Host||!owner||owner.isDestroyed()||!isLocalAppUrl(event.sender.getURL()))

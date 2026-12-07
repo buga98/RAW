@@ -1,8 +1,8 @@
 {
-  "name": "raw-v596-vst3-parameter-inventory",
-  "version": "5.96.0",
+  "name": "raw-v597-universal-vst3-transport",
+  "version": "5.97.0",
   "private": true,
-  "productName": "RAW VST3 Parameter Inventory V596",
+  "productName": "RAW VST3 Live Transport V597",
   "main": "main.cjs",
   "scripts": {
     "build:win": "electron-builder --win nsis --x64 --publish never"
@@ -12,8 +12,8 @@
     "electron-builder": "26.0.12"
   },
   "build": {
-    "appId": "com.lineaplus.raw.v596.vst3inventory",
-    "productName": "RAW VST3 Parameter Inventory V596",
+    "appId": "com.lineaplus.raw.v597.universalvst3",
+    "productName": "RAW VST3 Live Transport V597",
     "asar": true,
     "directories": {
       "output": "dist"
@@ -43,7 +43,7 @@
           ]
         }
       ],
-      "artifactName": "RAW-V596-Bettermaker-Parameter-Inventory-Windows-x64-Setup.exe",
+      "artifactName": "RAW-V597-Original-Bettermaker-Live-Windows-x64-Setup.exe",
       "signAndEditExecutable": false
     },
     "nsis": {
