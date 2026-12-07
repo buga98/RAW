@@ -12,7 +12,8 @@ for(const f of [
  "raw-v594-original-host.cjs","raw-v594-original-editor-ui.js","raw-v595-original-parameter-calibration-ui.js",
  "raw-v597-vst3-contract.cjs","raw-v597-vst3-client.cjs","raw-v597-original-vst3-live-ui.js","raw-v573-native-inventory.cjs",
  "raw-v590-electron-audio-upload.cjs","raw-v590-grant-upload-client.cjs",
- "raw-v589-send-audio.cjs","raw-v589-secure-audio-relay.cjs","raw-v573-studio-session.cjs"
+ "raw-v589-send-audio.cjs","raw-v589-secure-audio-relay.cjs","raw-v573-studio-session.cjs",
+ "raw-v606-private-audio-upload.cjs"
 ]){
  if(!fs.existsSync(path.join(root,f)))throw Error("MISSING_V595_RUNTIME:"+f);
  fs.copyFileSync(path.join(root,f),path.join(target,f));
@@ -35,6 +36,10 @@ if(!cleanHtml.includes('<script src="raw-v597-original-vst3-live-ui.js"></script
 cleanHtml=cleanHtml.replace("</body>",'  <script src="raw-v603-clean-client-ui.js"></script>\\n</body>');
 fs.writeFileSync(clientHtmlPath,cleanHtml,"utf8");
 fs.copyFileSync(path.join(root,"raw-v603-clean-client-ui.js"),path.join(target,"raw-v603-clean-client-ui.js"));
+cleanHtml=fs.readFileSync(clientHtmlPath,"utf8");
+cleanHtml=cleanHtml.replace("</body>",'  <script src="raw-v606-audio-upload-ui.js"></script>\\n</body>');
+fs.writeFileSync(clientHtmlPath,cleanHtml,"utf8");
+fs.copyFileSync(path.join(root,"raw-v606-audio-upload-ui.js"),path.join(target,"raw-v606-audio-upload-ui.js"));
 const html=fs.readFileSync(clientHtmlPath,"utf8");
 const main=fs.readFileSync(path.join(target,"index.js"),"utf8");
 if(!html.includes("raw-v603-clean-client-ui.js")||
