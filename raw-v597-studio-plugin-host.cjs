@@ -9,14 +9,17 @@ const {validate}=require("./raw-v597-vst3-contract.cjs");
 function createStudioHost({exe=path.join(__dirname,"native","editorhost.exe"),
  plugin=findOriginalVst3("bettermaker"),spawn=cp.spawn}={}){
  let child=null,buffer="",ready=false,readyPromise=null,readyResolve=null;
- const awaiting=new Map();
+ const awaiting=new Map(),nativeDisplay=new Map();
  function stop(){
+  nativeDisplay.clear();
   for(const p of awaiting.values()){clearTimeout(p.timer);p.resolve({ok:false,code:"HOST_STOPPED"});}
   awaiting.clear();
   if(child){try{child.kill();}catch{}child=null;}
   ready=false;
  }
  function onLine(line){
+  const display=/^RAW_V598_DISPLAY (\d{1,16}) (\d{1,10}) ([A-Za-z0-9._+\-]{1,128})$/.exec(line);
+  if(display)nativeDisplay.set(Number(display[1]),{id:Number(display[2]),text:display[3]});
   if(line==="RAW_V597_STUDIO_READY"){ready=true;readyResolve?.({ok:true});readyResolve=null;return;}
   const a=/^RAW_V597_APPLIED (\d{1,16}) (\d{1,10}) (\d+(?:\.\d+)?) ([01])$/.exec(line);
   if(a){
@@ -24,10 +27,14 @@ function createStudioHost({exe=path.join(__dirname,"native","editorhost.exe"),
    if(p&&Number(a[2])===p.cmd.id){
     awaiting.delete(seq);clearTimeout(p.timer);
     const got=Number(a[3]),accepted=a[4]==="1";
-    p.resolve({ok:accepted&&Number.isFinite(got)&&got>=0&&got<=1,
-      code:accepted?"VST3_CONTROLLER_APPLIED":"VST3_SET_REJECTED",id:p.cmd.id,
-      requestedNormalized:p.cmd.normalized,readbackNormalized:got,
-      matchesRequested:Math.abs(got-p.cmd.normalized)<0.0001,verifiedHardware:false});
+    const matches=Number.isFinite(got)&&got>=0&&got<=1&&Math.abs(got-p.cmd.normalized)<0.0001;
+    const vendorDisplay=nativeDisplay.get(seq);
+    nativeDisplay.delete(seq);
+    p.resolve({ok:accepted&&matches,
+      code:!accepted?"VST3_SET_REJECTED":!matches?"VST3_CONTROLLER_READBACK_MISMATCH":"VST3_CONTROLLER_APPLIED",
+      id:p.cmd.id,requestedNormalized:p.cmd.normalized,readbackNormalized:got,
+      vendorDisplay:vendorDisplay?.id===p.cmd.id?vendorDisplay.text:null,
+      matchesRequested:matches,verifiedHardware:false});
    }
    return;
   }
