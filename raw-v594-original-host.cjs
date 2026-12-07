@@ -40,7 +40,7 @@ function createHost({resources=process.resourcesPath,platform=process.platform,
      if(stdoutBuffer.length>32768)stdoutBuffer=stdoutBuffer.slice(-4096);
      for(let end; (end=stdoutBuffer.indexOf("\n"))>=0;){
       const line=stdoutBuffer.slice(0,end).trim();stdoutBuffer=stdoutBuffer.slice(end+1);
-      const meta=/^RAW_V596_PARAM (\\d{1,10}) (\\d+) (\\d+) (\\d+(?:\\.\\d+)?) ([A-Za-z0-9_+./:-]{1,128})$/.exec(line);
+      const meta=/^RAW_V596_PARAM (\d{1,10}) (\d+) (\d+) (\d+(?:\.\d+)?) ([A-Za-z0-9_+./:-]{1,128})$/.exec(line);
       if(meta&&onParameter){
        const parameter={id:Number(meta[1]),stepCount:Number(meta[2]),
         flags:Number(meta[3]),defaultNormalized:Number(meta[4]),title:meta[5].replace(/_/g," ")};
