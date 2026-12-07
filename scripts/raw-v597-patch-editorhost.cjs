@@ -10,7 +10,7 @@ function patch(input){
  let s=base(input);
  const include="#include <iostream>";
  if(!s.includes(include))throw Error("V597_CPP_INCLUDE_ANCHOR");
- s=s.replace(include,include+[
+ s=s.replace(include,include+"\n"+[
  '#include <deque>','#include <mutex>','#include <thread>',
  '#include <sstream>','#include <cstdlib>','#include <cstring>',
  '#if defined(_WIN32)','#include <windows.h>','#endif'
