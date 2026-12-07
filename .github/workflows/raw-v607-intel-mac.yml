@@ -35,6 +35,7 @@ jobs:
           set -euo pipefail
           cmake -S "$RUNNER_TEMP/raw-vst3sdk" -B "$RUNNER_TEMP/raw-vst3sdk-build" \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+            -DCMAKE_PROJECT_INCLUDE="$GITHUB_WORKSPACE/scripts/raw-v607-mac-cmake-init.cmake" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
             -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=ON -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF \
             -DSMTG_CREATE_PLUGIN_LINK=OFF
