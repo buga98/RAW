@@ -1,0 +1,21 @@
+/* RAW V609 — minimal customer workflow, no transport changes */
+body.raw-v609-simple .raw-v609-secondary-tab,
+body.raw-v609-simple .nav .tab[hidden],
+body.raw-v609-simple .raw-v609-legacy-panel,
+body.raw-v609-simple #rawV573StudioFlow,
+body.raw-v609-simple #rawV587StudioWorkflow { display:none !important; }
+body.raw-v609-simple .raw-v609-card {
+ margin:16px 0;padding:24px;
+ border:1px solid rgba(86,166,168,.32);
+ background:linear-gradient(130deg,rgba(13,40,52,.96),rgba(8,24,38,.96));
+ border-radius:16px;color:#dfedf2;
+}
+body.raw-v609-simple .raw-v609-card h3 {margin:8px 0 10px;font-size:23px}
+body.raw-v609-simple .raw-v609-card p {line-height:1.55;color:#b1c9d4;max-width:760px}
+body.raw-v609-simple .raw-v609-kicker {font:700 12px/1.5 Segoe UI,sans-serif;letter-spacing:1.5px;color:#57c6b8}
+body.raw-v609-simple .raw-v609-note,body.raw-v609-simple .raw-v609-footnote {font-size:12px;color:#9eb9c6}
+body.raw-v609-simple .raw-v609-actions {display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+body.raw-v609-simple .raw-v609-actions button {padding:12px 16px;border:1px solid #507586;border-radius:9px;background:#152b3c;color:#fff}
+body.raw-v609-simple .raw-v609-actions button:disabled {opacity:.55;cursor:not-allowed}
+body.raw-v609-simple #rawV609ChainToTrack {margin-left:8px}
+@media(max-width:700px){body.raw-v609-simple .raw-v609-card{padding:16px}body.raw-v609-simple #rawV609ChainToTrack{margin-left:0}}
