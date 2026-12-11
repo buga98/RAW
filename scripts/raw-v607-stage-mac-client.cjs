@@ -25,6 +25,7 @@ const runtime=[
  "raw-v606-private-audio-upload.cjs","raw-v573-studio-session.cjs",
  "raw-v594-original-editor-ui.js","raw-v597-original-vst3-live-ui.js",
  "raw-v603-clean-client-ui.js","raw-v606-audio-upload-ui.js",
+ "raw-v609-simple-control-room.js",
  "raw-v607-mac-original-host.cjs"
 ];
 for(const file of runtime){
