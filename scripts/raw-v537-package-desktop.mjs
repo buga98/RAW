@@ -16,6 +16,7 @@ const htmlRefs=[...html.matchAll(/(?:src|href)=["']([^"'<>]+\.(?:html|css|js|mjs
  .map(match=>match[1]);
 const runtimeFiles=[
  "index.js","index.html","preload.js","icon.png",
+ "raw-v610-live-signaling.cjs",
  "raw-brand-icon.png","raw-brand-icon.svg","firebase-config.js",
  "raw-digital-render-worker-v527.js",
  "raw-v5-audio-worker-manager.cjs",
