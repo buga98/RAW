@@ -55,11 +55,13 @@ jobs:
           file mac-client-v607/native/editorhost.app/Contents/MacOS/editorhost | grep -q 'x86_64'
       - name: Stage full RAW V607 client (Account, Upload, Patch Chain, Control Room)
         run: node scripts/raw-v607-stage-mac-client.cjs
+      - name: Stage RAW V610 as separate application (preserve V607)
+        run: node scripts/raw-v610-prepare-mac-package.cjs
       - name: Install isolated Electron DMG builder
-        working-directory: mac-client-v607
+        working-directory: mac-client-v610
         run: npm install --no-audit --no-fund
       - name: Build unsigned Intel Mac DMG
-        working-directory: mac-client-v607
+        working-directory: mac-client-v610
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run build:mac
@@ -67,12 +69,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s mac-client-v607/dist/RAW-V607-Mac-Intel-Client.dmg
-          ls -lh mac-client-v607/dist/*.dmg
+          test -s mac-client-v610/dist/RAW-V610-Mac-Intel-Audio-Pilot.dmg
+          ls -lh mac-client-v610/dist/*.dmg
       - name: Upload RAW Intel Mac DMG
         uses: actions/upload-artifact@v4
         with:
           name: RAW-V610-Audio-Prefs-Intel-Mac-PRIVATE
-          path: mac-client-v607/dist/RAW-V607-Mac-Intel-Client.dmg
+          path: mac-client-v610/dist/RAW-V610-Mac-Intel-Audio-Pilot.dmg
           retention-days: 7
           if-no-files-found: error
