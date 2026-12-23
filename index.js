@@ -56,6 +56,7 @@ ipcMain.handle("raw-runtime-info",event=>({
   developerUiEnabled: TEST_MODE && process.env.RAW_V585_SHOW_DEVELOPER==="1",
   audioUploadV590Enabled: require("./raw-v590-electron-audio-upload.cjs").enabled(process.env),
   privateAudioUploadV606Enabled: require("./raw-v606-private-audio-upload.cjs").enabled(process.env),
+  liveV610Enabled: require("./raw-v610-live-signaling.cjs").enabled(process.env),
   parameterV592Enabled: TEST_MODE && process.env.RAW_V592_PARAMETER_PILOT==="1",
   remotePilotEnabled: TEST_MODE && process.env.RAW_V567_REMOTE_PILOT==="1" &&
     process.env.RAW_DESKTOP_BETA!=="1" && /^[A-Za-z0-9_-]{32,256}$/.test(process.env.RAW_V567_TOKEN||"")
@@ -220,7 +221,7 @@ app.whenReady().then(()=>{
       : "com.raw.remote-studio"
   );
   createWindow();
-  // V5.90: optional authenticated original-audio upload; native file picker,
+  // V610: opt-in receive-only audio signaling; independent from V597 control.\n  require("./raw-v610-live-signaling.cjs").register({\n    ipcMain,BrowserWindow,appUrl:INDEX_URL,env:process.env\n  });\n  // V5.90: optional authenticated original-audio upload; native file picker,
   // fixed HTTPS endpoint; never accepts renderer-supplied filesystem path.
   require("./raw-v606-private-audio-upload.cjs").register({
     ipcMain,BrowserWindow,dialog:require("electron").dialog,
