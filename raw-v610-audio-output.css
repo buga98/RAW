@@ -1,0 +1,8 @@
+/* RAW V610 customer audio preferences */
+.raw-v610-settings .raw-v610-panel{max-width:780px;padding:22px;margin:16px 0;border-radius:14px;border:1px solid rgba(86,166,168,.32);background:rgba(9,30,44,.96);color:#e4f4f6}
+.raw-v610-panel h3{margin:0 0 16px;font-size:19px}
+.raw-v610-panel label{display:block;font-weight:650;margin-bottom:8px}
+.raw-v610-panel select{display:block;width:100%;padding:12px;background:#10293b;border:1px solid #507586;border-radius:8px;color:#fff;font-size:14px}
+.raw-v610-row{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.raw-v610-help,.raw-v610-panel p{color:#abc8d5;line-height:1.55}
+.raw-v610-panel button:disabled{opacity:.55;cursor:not-allowed}
